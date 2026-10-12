@@ -188,3 +188,37 @@ body {
 .no-spin {
   -moz-appearance: textfield;
 }
+
+/* ─── Accessibility ──────────────────────────────────────────────────────── */
+/* Visible keyboard focus for interactive elements (inputs use their border). */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--terra);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .btn-primary:hover,
+  .btn-terra:hover {
+    transform: none;
+  }
+}
+
+/* Gentle pulse for in-flight buy-in updates (disabled by reduced motion). */
+@keyframes pending-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.is-pending {
+  animation: pending-pulse 1s ease-in-out infinite;
+}

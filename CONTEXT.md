@@ -182,3 +182,69 @@ Desktop layout: two-column — THE STANDING (left \~65%) + SETTLE UP
 
 \- Do NOT touch the visualViewport detection logic in the sticky bar
 
+
+
+
+\## Reliability layer (added Oct 2026, see BUILD\_NOTES.md)
+
+\- Data + live sync: src/hooks/use-live-session.ts (realtime = refetch
+
+&#x20; signal; broadcast pings; focus/poll fallback). Do NOT subscribe to the
+
+&#x20; sessions table (rows contain host\_pin).
+
+\- Edit access: src/hooks/use-host-access.ts verifies the stored PIN via
+
+&#x20; verify\_session\_pin before showing host controls.
+
+\- Pure logic with unit tests lives in src/lib (settlements, final-count,
+
+&#x20; finalise, player-names, share, freshness). Run `npm run check`.
+
+\- Mocked browser checks: `npm run e2e:build && npm run test:e2e`
+
+&#x20; (never hits the real Supabase project; run `npm run build` after).
+
+\- Shared UI: Dialog, PinDialog, StatCard, PageMessage, CopyFallback in
+
+&#x20; src/components/ui. Reuse them instead of re-styling inline.
+
+\- supabase/pending/ holds prepared, NOT applied SQL.
+
+\- Final counts save ONLY via finalize\_session\_with\_pin (one transaction).
+Do NOT reintroduce a per-player update\_player\_with\_pin fallback: it
+rewrites total\_buy\_ins and can erase a buy-in added on another device.
+The pending finalize migration must be live before this client deploys.
+
+\- Final-chip inputs keep raw text; src/lib/final-count.ts classifyChipInput
+flags invalid values. Never strip characters to "fix" a number.
+
+\## Access-control correction (12 Oct 2026, NOT applied to the hosted DB)
+
+\- Hosted metadata (supplied by the owner) shows anon can read
+sessions.host_pin and write sessions/players directly: a confirmed
+configuration blocker, not a reproduced exploit. Fix is prepared in
+supabase/pending/ and is NOT applied. Read supabase/pending/README.md first.
+
+\- New client rules: create a session ONLY via the create_session_with_players
+RPC (src/lib/create-session.ts). Never insert/update/delete sessions or players
+directly, never select host\_pin or `*` from sessions, and list columns
+explicitly. The e2e mock refuses all of that on purpose.
+
+\- Release order: preflight (inventory\_checks.sql) -> finalise -> harden RPCs
+-> create RPC -> deploy this client -> cutover (restrict\_table\_access).
+Until the cutover is applied the exposure remains. Rollback is fix-forward: do
+not re-grant anonymous writes or PIN reads to revive an older client.
+
+\- The PIN RPCs are SECURITY DEFINER with search\_path ''. When adding or
+changing one: qualify every name, REVOKE from PUBLIC, GRANT EXECUTE to
+anon/authenticated only, check the session/player exist, and return no PIN.
+
+\- `npm run test:db` checks the SQL on local PGlite with synthetic data over a
+RECONSTRUCTED schema (tests/db/base-schema.sql). It proves nothing about the
+hosted project, Realtime or real concurrency.
+
+\- Public reads stay public by design. A 4-digit PIN is not strong auth and is
+not throttled. Legacy update\_player\_with\_pin still exists and can overwrite a
+newer buy-in from an old tab. The baseline (be90916) never called
+finalize\_session\_with\_pin; only the uncommitted atomic-first client does.

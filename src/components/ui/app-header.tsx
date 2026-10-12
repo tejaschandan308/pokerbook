@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { SuitRow } from "./suit-row";
 
 interface AppHeaderProps {
@@ -15,22 +16,28 @@ export function AppHeader({ right }: AppHeaderProps) {
           justifyContent: "space-between",
         }}
       >
-        <div
+        <Link
+          href="/"
+          className="wordmark-link"
           style={{
+            display: "inline-flex",
+            alignItems: "center",
+            minHeight: 32,
             fontFamily:
               "var(--font-jetbrains-mono), ui-monospace, monospace",
             fontSize: 12,
             fontWeight: 500,
             letterSpacing: "0.16em",
             textTransform: "uppercase",
-            color: "var(--ink)",
           }}
         >
           pokerbook
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        </Link>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
           {right}
-          <SuitRow size={11} />
+          <span aria-hidden="true" style={{ display: "inline-flex" }}>
+            <SuitRow size={11} />
+          </span>
         </div>
       </div>
       <div

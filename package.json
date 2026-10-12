@@ -6,7 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/unit/*.test.ts\"",
+    "e2e:build": "node tests/e2e/build-mock-app.mjs",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e/behaviours.test.mjs",
+    "screenshots": "node tests/e2e/screenshots.mjs after --all",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "test:db": "node --test tests/db/acceptance.test.mjs tests/db/cutover-guards.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
@@ -16,12 +23,14 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.9",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^15.5.18",
+    "playwright-core": "1.63.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

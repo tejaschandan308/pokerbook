@@ -4,11 +4,14 @@ interface EyebrowProps {
   children: ReactNode;
   soft?: boolean;
   style?: CSSProperties;
+  as?: "div" | "p" | "span" | "h2";
+  id?: string;
 }
 
-export function Eyebrow({ children, soft = false, style }: EyebrowProps) {
+export function Eyebrow({ children, soft = false, style, as: Tag = "div", id }: EyebrowProps) {
   return (
-    <div
+    <Tag
+      id={id}
       style={{
         fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
         fontSize: soft ? 10 : 11,
@@ -20,6 +23,6 @@ export function Eyebrow({ children, soft = false, style }: EyebrowProps) {
       }}
     >
       {children}
-    </div>
+    </Tag>
   );
 }

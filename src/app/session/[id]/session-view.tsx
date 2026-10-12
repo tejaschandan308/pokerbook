@@ -2,44 +2,32 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
-import { getStoredPin, storePin } from "@/lib/pin-auth";
 import { buildSessionUrl } from "@/lib/session-links";
-import { SuitRow } from "@/components/ui/suit-row";
-
-type Session = {
-  id: string;
-  name: string | null;
-  buy_in_amount: number;
-  short_code: string | null;
-  status: "active" | "ended" | string;
-};
-
-type Player = {
-  id: string;
-  name: string;
-  total_buy_ins: number;
-  final_chips: number | null;
-  created_at: string;
-};
-
-type SessionViewProps = {
-  sessionId: string;
-};
+import { formatCurrency, plural } from "@/lib/format";
+import { findNameProblem, NAME_PROBLEM_MESSAGES, normalizePlayerName } from "@/lib/player-names";
+import { isInvalidPinError } from "@/lib/host-access";
+import { copyText } from "@/lib/share";
+import { useLiveSession, type LivePlayer, type SyncState } from "@/hooks/use-live-session";
+import { useHostAccess, viewOnlyMessage } from "@/hooks/use-host-access";
+import { AppHeader } from "@/components/ui/app-header";
+import { CopyFallback } from "@/components/ui/copy-fallback";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { PageMessage } from "@/components/ui/page-message";
+import { PinDialog } from "@/components/ui/pin-dialog";
+import { StatCard } from "@/components/ui/stat-card";
+import { MONO, SERIF, alertBox, monoButton, monoLabel } from "@/components/ui/styles";
 
 const MAX_PLAYERS = 10;
 
-const currencyFormatter = new Intl.NumberFormat("en-IN", {
-  currency: "INR",
-  maximumFractionDigits: 0,
-  style: "currency",
-});
-
-function formatCurrency(amount: number) {
-  return currencyFormatter.format(amount);
+function omit<T>(record: Record<string, T>, key: string) {
+  const next = { ...record };
+  delete next[key];
+  return next;
 }
+const PIN_REJECTED = "Your host PIN no longer works. Unlock again to keep editing.";
 
 /* ─── Animation constants ────────────────────────────────────────────────── */
 
@@ -51,11 +39,6 @@ const cardVariants = {
   exit: { opacity: 0, scale: 0.93, transition: { duration: 0.2 } },
 };
 
-const statVariants = {
-  hidden: { opacity: 0, y: 8 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease } },
-};
-
 function containerVariants(stagger = 0.07, delay = 0.1) {
   return {
     hidden: {},
@@ -65,22 +48,11 @@ function containerVariants(stagger = 0.07, delay = 0.1) {
 
 /* ─── Chip dots ──────────────────────────────────────────────────────────── */
 
-const CHIP_COLORS = [
-  "var(--chip-a)",
-  "var(--chip-b)",
-  "var(--chip-d)",
-  "var(--chip-a)",
-  "var(--chip-b)",
-  "var(--chip-d)",
-  "var(--chip-a)",
-  "var(--chip-b)",
-  "var(--chip-d)",
-  "var(--chip-a)",
-];
+const CHIP_COLORS = ["var(--chip-a)", "var(--chip-b)", "var(--chip-d)"];
 
 function ChipDots({ count }: { count: number }) {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+    <div aria-hidden="true" style={{ display: "flex", flexWrap: "wrap", gap: 5, minWidth: 0 }}>
       <AnimatePresence initial={false}>
         {Array.from({ length: count }).map((_, i) => (
           <motion.div
@@ -103,610 +75,430 @@ function ChipDots({ count }: { count: number }) {
   );
 }
 
-/* ─── Stat card ──────────────────────────────────────────────────────────── */
+/* ─── Sync label ─────────────────────────────────────────────────────────── */
 
-function Stat({ label, value }: { label: string; value: string }) {
+function syncLabel(sync: SyncState) {
+  switch (sync) {
+    case "live":
+      return { text: "live", color: "var(--felt)" };
+    case "offline":
+      return { text: "offline · showing last update", color: "var(--terra)" };
+    case "fallback":
+      return { text: "auto-refreshing", color: "var(--ink-soft)" };
+    default:
+      return { text: "connecting", color: "var(--ink-mute)" };
+  }
+}
+
+/* ─── Player card ────────────────────────────────────────────────────────── */
+
+function PlayerCard({
+  player,
+  buyInAmount,
+  isHost,
+  pendingDelta,
+  error,
+  onAdjust,
+  onRemove,
+}: {
+  player: LivePlayer;
+  buyInAmount: number;
+  isHost: boolean;
+  pendingDelta: 1 | -1 | null;
+  error: string | null;
+  onAdjust: (delta: 1 | -1) => void;
+  onRemove: () => void;
+}) {
+  const errorId = useId();
+  const canSubtract = player.total_buy_ins > 1;
+  const isPending = pendingDelta !== null;
+
   return (
-    <motion.div
-      variants={statVariants}
+    <motion.article
+      layout
+      variants={cardVariants}
+      exit="exit"
+      aria-label={`${player.name}, ${plural(player.total_buy_ins, "buy-in")}`}
+      aria-busy={isPending || undefined}
       style={{
-        border: "1px solid var(--rule)",
+        minWidth: 0,
+        border: `1px solid ${error ? "var(--terra)" : "var(--rule)"}`,
         background: "var(--bg-card)",
-        padding: "14px 16px",
+        padding: "16px 16px 16px 18px",
       }}
     >
-      <p
-        style={{
-          fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-          fontSize: 10,
-          fontWeight: 500,
-          letterSpacing: "0.16em",
-          textTransform: "uppercase",
-          color: "var(--ink-mute)",
-        }}
-      >
-        {label}
-      </p>
-      <div style={{ marginTop: 8, overflow: "hidden", position: "relative" }}>
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.p
-            key={value}
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            transition={{ duration: 0.22, ease }}
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p
             style={{
-              fontFamily: "var(--font-instrument-serif), serif",
+              fontFamily: SERIF,
+              fontStyle: "italic",
               fontSize: 24,
               fontWeight: 400,
-              lineHeight: 1.1,
               letterSpacing: "-0.01em",
+              lineHeight: 1.1,
               color: "var(--ink)",
+              overflowWrap: "anywhere",
             }}
           >
-            {value}
-          </motion.p>
-        </AnimatePresence>
+            {player.name}
+          </p>
+          <p className="tnum" style={{ ...monoLabel, marginTop: 6 }}>
+            in for {formatCurrency(player.total_buy_ins * buyInAmount)}
+          </p>
+        </div>
+
+        <div style={{ flexShrink: 0, textAlign: "right", minWidth: 36 }}>
+          <div style={{ overflow: "hidden" }} className={isPending ? "is-pending" : undefined}>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={player.total_buy_ins}
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                transition={{ duration: 0.2, ease }}
+                className="tnum"
+                style={{
+                  display: "block",
+                  fontFamily: SERIF,
+                  fontStyle: "italic",
+                  fontSize: 34,
+                  fontWeight: 400,
+                  lineHeight: 1,
+                  color: "var(--terra)",
+                }}
+              >
+                {player.total_buy_ins}
+              </motion.span>
+            </AnimatePresence>
+          </div>
+          <p style={{ ...monoLabel, fontSize: 9, marginTop: 4 }}>buy-ins</p>
+        </div>
+
+        {isHost ? (
+          <button
+            type="button"
+            onClick={onRemove}
+            disabled={isPending}
+            aria-label={`Remove ${player.name}`}
+            style={{
+              display: "flex",
+              height: 44,
+              width: 44,
+              margin: "-10px -12px 0 -4px",
+              flexShrink: 0,
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 20,
+              color: "var(--ink-mute)",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              transition: "color 0.15s ease",
+            }}
+            className="hover:text-[var(--terra)] disabled:opacity-40"
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        ) : null}
       </div>
-    </motion.div>
-  );
-}
 
-/* ─── Session message ────────────────────────────────────────────────────── */
-
-function SessionMessage({
-  eyebrow,
-  headline,
-  body,
-}: {
-  eyebrow: string;
-  headline: string;
-  body?: string;
-}) {
-  return (
-    <div style={{ paddingTop: 80, paddingBottom: 80 }}>
-      <p
+      <div
         style={{
-          fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-          fontSize: 11,
-          fontWeight: 500,
-          letterSpacing: "0.16em",
-          textTransform: "uppercase",
-          color: "var(--terra)",
+          marginTop: 14,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          minHeight: isHost ? 44 : undefined,
         }}
       >
-        {eyebrow}
-      </p>
-      <h1
-        style={{
-          fontFamily: "var(--font-instrument-serif), serif",
-          fontSize: "clamp(48px, 10vw, 96px)",
-          fontWeight: 400,
-          lineHeight: 0.95,
-          letterSpacing: "-0.02em",
-          color: "var(--ink)",
-          marginTop: 20,
-        }}
-      >
-        {headline}
-      </h1>
-      {body ? (
-        <p
-          style={{
-            fontSize: 15,
-            lineHeight: 1.6,
-            color: "var(--ink-soft)",
-            marginTop: 20,
-            maxWidth: 480,
-          }}
-        >
-          {body}
+        <ChipDots count={player.total_buy_ins} />
+        {isHost ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => onAdjust(-1)}
+              disabled={isPending || !canSubtract}
+              aria-label={`Subtract one buy-in from ${player.name}`}
+              aria-describedby={error ? errorId : undefined}
+              title={canSubtract ? undefined : "Minimum is one buy-in"}
+              style={{
+                height: 44,
+                width: 44,
+                border: "1px solid var(--rule-strong)",
+                fontFamily: MONO,
+                fontSize: 18,
+                fontWeight: 500,
+                color: "var(--ink)",
+                background: "transparent",
+                cursor: "pointer",
+                transition: "background 0.15s ease, color 0.15s ease",
+              }}
+              className="enabled:hover:bg-[var(--ink)] enabled:hover:text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              {pendingDelta === -1 ? <span className="is-pending">…</span> : <span aria-hidden="true">−</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => onAdjust(1)}
+              disabled={isPending}
+              aria-label={`Add one buy-in for ${player.name}`}
+              aria-describedby={error ? errorId : undefined}
+              style={{
+                ...monoButton,
+                border: "1px solid var(--terra)",
+                color: "var(--terra)",
+                minWidth: 124,
+              }}
+              className="enabled:hover:bg-[var(--terra)] enabled:hover:text-[var(--bg)] disabled:cursor-wait disabled:opacity-60"
+            >
+              {pendingDelta === 1 ? <span className="is-pending">adding…</span> : "+1 buy-in."}
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {error ? (
+        <p id={errorId} role="alert" style={{ marginTop: 10, fontSize: 13, lineHeight: 1.4, color: "var(--terra)" }}>
+          {error}
         </p>
       ) : null}
-    </div>
+    </motion.article>
   );
 }
-
-/* ─── Modal shell ────────────────────────────────────────────────────────── */
-
-function ModalShell({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 50,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "rgba(0,0,0,0.65)",
-        backdropFilter: "blur(4px)",
-        padding: 20,
-      }}
-    >
-      <motion.div
-        initial={{ scale: 0.96, y: 8 }}
-        animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.96, y: 8 }}
-        transition={{ duration: 0.2, ease }}
-        style={{
-          width: "100%",
-          maxWidth: 360,
-          background: "var(--bg-card)",
-          border: "1px solid var(--rule-strong)",
-          padding: 24,
-        }}
-      >
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-}
-
-const modalEyebrow: React.CSSProperties = {
-  fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-  fontSize: 10,
-  fontWeight: 500,
-  letterSpacing: "0.18em",
-  textTransform: "uppercase",
-  color: "var(--terra)",
-};
-
-const modalHeading: React.CSSProperties = {
-  fontFamily: "var(--font-instrument-serif), serif",
-  fontSize: 26,
-  fontWeight: 400,
-  letterSpacing: "-0.01em",
-  color: "var(--ink)",
-  marginTop: 12,
-};
-
-const modalBody: React.CSSProperties = {
-  fontSize: 14,
-  lineHeight: 1.5,
-  color: "var(--ink-soft)",
-  marginTop: 8,
-};
-
-const modalBtnRow: React.CSSProperties = {
-  marginTop: 16,
-  display: "flex",
-  gap: 10,
-};
-
-const monoBtn: React.CSSProperties = {
-  flex: 1,
-  height: 40,
-  background: "transparent",
-  fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-  fontSize: 11,
-  fontWeight: 500,
-  letterSpacing: "0.12em",
-  textTransform: "uppercase",
-  cursor: "pointer",
-  transition: "background 0.15s ease, color 0.15s ease, border-color 0.15s ease",
-};
 
 /* ─── Main component ─────────────────────────────────────────────────────── */
 
-export function SessionView({ sessionId }: SessionViewProps) {
+export function SessionView({ sessionId }: { sessionId: string }) {
   const router = useRouter();
-  const [session, setSession] = useState<Session | null>(null);
-  const [players, setPlayers] = useState<Player[]>([]);
-  const [loadingState, setLoadingState] = useState<
-    "loading" | "ready" | "missing" | "error"
-  >("loading");
-  const [errorMessage, setErrorMessage] = useState("");
-  const [pendingBuyIn, setPendingBuyIn] = useState<{
-    playerId: string;
-    delta: 1 | -1;
-  } | null>(null);
-  const [copyState, setCopyState] = useState<"idle" | "copied">("idle");
-  const [ghostState, setGhostState] = useState<"idle" | "form">("idle");
+  const live = useLiveSession(sessionId, {
+    onEnded: () => router.replace(`/session/${sessionId}/summary`),
+  });
+  const host = useHostAccess(sessionId);
+  const { session, players, loadState, sync } = live;
+
+  const [pending, setPending] = useState<Record<string, 1 | -1>>({});
+  const pendingRef = useRef(new Set<string>());
+  const [playerErrors, setPlayerErrors] = useState<Record<string, string>>({});
+  const [announcement, setAnnouncement] = useState("");
+  const [banner, setBanner] = useState("");
+
+  const [showPinDialog, setShowPinDialog] = useState(false);
+  const [deletePlayerId, setDeletePlayerId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [isDeletingPlayer, setIsDeletingPlayer] = useState(false);
+
+  const [isAddFormOpen, setIsAddFormOpen] = useState(false);
   const [newPlayerName, setNewPlayerName] = useState("");
   const [addPlayerError, setAddPlayerError] = useState("");
   const [isAddingPlayer, setIsAddingPlayer] = useState(false);
+  const addInputId = useId();
+  const addErrorId = useId();
 
-  const [deletePlayerId, setDeletePlayerId] = useState<string | null>(null);
-  const [isDeletingPlayer, setIsDeletingPlayer] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
-  const [sessionHasPin, setSessionHasPin] = useState(false);
-  const [isHost, setIsHost] = useState(false);
-  const [showPinModal, setShowPinModal] = useState(false);
-  const [pinInput, setPinInput] = useState("");
-  const [pinError, setPinError] = useState("");
-  const [isVerifyingPin, setIsVerifyingPin] = useState(false);
-
-  const totalBuyIns = useMemo(
-    () => players.reduce((sum, player) => sum + player.total_buy_ins, 0),
-    [players],
-  );
-
+  const totalBuyIns = useMemo(() => players.reduce((sum, p) => sum + p.total_buy_ins, 0), [players]);
   const tableBank = session ? totalBuyIns * session.buy_in_amount : 0;
+  const shareUrl =
+    session && typeof window !== "undefined"
+      ? buildSessionUrl({ origin: window.location.origin, sessionId, shortCode: session.short_code })
+      : "";
+  const deletePlayerName = players.find((p) => p.id === deletePlayerId)?.name;
+  const isHost = host.isHost;
+  const viewOnlyNote = viewOnlyMessage(host.access);
 
-  useEffect(() => {
-    let isMounted = true;
+  function pinRejected() {
+    host.revoke();
+    setBanner(PIN_REJECTED);
+  }
 
-    async function loadSession() {
-      if (!supabase) {
-        setLoadingState("error");
-        setErrorMessage("supabase keys are missing.");
-        return;
-      }
+  async function adjustBuyIn(player: LivePlayer, delta: 1 | -1) {
+    if (!supabase || pendingRef.current.has(player.id)) return;
+    if (delta < 0 && player.total_buy_ins <= 1) return;
 
-      setLoadingState("loading");
-      setErrorMessage("");
+    pendingRef.current.add(player.id);
+    setPending((p) => ({ ...p, [player.id]: delta }));
+    setPlayerErrors((e) => omit(e, player.id));
 
-      const { data: sessionData, error: sessionError } = await supabase
-        .from("sessions")
-        .select("id,name,buy_in_amount,short_code,status")
-        .eq("id", sessionId)
-        .single();
+    const { data, error } = await supabase
+      .rpc("adjust_player_buy_in", { player_id: player.id, p_delta: delta, p_pin: host.pin })
+      .single<LivePlayer>();
 
-      if (!isMounted) return;
+    pendingRef.current.delete(player.id);
+    setPending((p) => omit(p, player.id));
 
-      if (sessionError || !sessionData) {
-        setLoadingState("missing");
-        return;
-      }
-
-      if (sessionData.status === "ended") {
-        router.replace(`/session/${sessionId}/summary`);
-        return;
-      }
-
-      const { data: playerData, error: playersError } = await supabase
-        .from("players")
-        .select("id,name,total_buy_ins,final_chips,created_at")
-        .eq("session_id", sessionId)
-        .order("created_at", { ascending: true });
-
-      if (!isMounted) return;
-
-      if (playersError || !playerData) {
-        setLoadingState("error");
-        setErrorMessage("couldn't load the table.");
-        return;
-      }
-
-      const { data: hasPinData } = await supabase.rpc("session_has_pin", {
-        p_session_id: sessionId,
-      });
-
-      if (!isMounted) return;
-
-      const requiresPin = !!hasPinData;
-      setSessionHasPin(requiresPin);
-
-      if (!requiresPin) {
-        setIsHost(true);
+    if (error || !data) {
+      if (isInvalidPinError(error)) {
+        pinRejected();
       } else {
-        const storedPin = getStoredPin(sessionId);
-        if (storedPin) setIsHost(true);
+        setPlayerErrors((e) => ({ ...e, [player.id]: "Didn't save. Check your connection and try again." }));
+        setAnnouncement(`Buy-in for ${player.name} didn't save.`);
       }
-
-      setSession(sessionData);
-      setPlayers(playerData);
-      setLoadingState("ready");
+      void live.refresh();
+      return;
     }
 
-    loadSession();
-    return () => { isMounted = false; };
-  }, [router, sessionId]);
-
-  useEffect(() => {
-    if (!supabase) return;
-
-    const channel = supabase
-      .channel(`session-players-${sessionId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "DELETE",
-          schema: "public",
-          table: "players",
-          filter: `session_id=eq.${sessionId}`,
-        },
-        (payload) => {
-          const deletedId = (payload.old as { id: string }).id;
-          if (deletedId) {
-            setPlayers((current) => current.filter((p) => p.id !== deletedId));
-          }
-        },
-      )
-      .subscribe();
-
-    return () => { supabase?.removeChannel(channel); };
-  }, [sessionId]);
-
-  async function refreshPlayers() {
-    if (!supabase) return;
-    const { data } = await supabase
-      .from("players")
-      .select("id,name,total_buy_ins,final_chips,created_at")
-      .eq("session_id", sessionId)
-      .order("created_at", { ascending: true });
-    if (data) setPlayers(data);
+    live.applyPlayer(data);
+    live.notifyPeers();
+    setAnnouncement(`${data.name}: ${plural(data.total_buy_ins, "buy-in")}.`);
   }
 
-  async function verifyPin() {
-    if (!supabase || isVerifyingPin || pinInput.length !== 4) return;
-    setIsVerifyingPin(true);
-    setPinError("");
-
-    const { data: isValid, error } = await supabase.rpc("verify_session_pin", {
-      p_session_id: sessionId,
-      p_pin: pinInput,
-    });
-
-    setIsVerifyingPin(false);
-
-    if (error) { setPinError("something went wrong. try again."); return; }
-    if (!isValid) { setPinError("wrong PIN. try again."); return; }
-
-    storePin(sessionId, pinInput);
-    setIsHost(true);
-    setShowPinModal(false);
-    setPinInput("");
-  }
-
-  function cancelPinModal() {
-    setShowPinModal(false);
-    setPinInput("");
-    setPinError("");
-  }
-
-  function cancelAddPlayer() {
-    setGhostState("idle");
+  function closeAddForm() {
+    setIsAddFormOpen(false);
     setNewPlayerName("");
     setAddPlayerError("");
   }
 
   async function addPlayer() {
     if (!supabase || isAddingPlayer) return;
-    const trimmed = newPlayerName.trim();
-    if (!trimmed) return;
-
-    const isDuplicate = players.some(
-      (p) => p.name.toLowerCase() === trimmed.toLowerCase(),
-    );
-    if (isDuplicate) { setAddPlayerError("already in the game."); return; }
+    const problem = findNameProblem(newPlayerName, players.map((p) => p.name));
+    if (problem) {
+      setAddPlayerError(NAME_PROBLEM_MESSAGES[problem]);
+      return;
+    }
+    const name = normalizePlayerName(newPlayerName);
 
     setIsAddingPlayer(true);
     setAddPlayerError("");
-
-    const storedPin = getStoredPin(sessionId);
-    const { error } = await supabase.rpc("add_player_with_pin", {
+    const { data, error } = await supabase.rpc("add_player_with_pin", {
       p_session_id: sessionId,
-      p_pin: storedPin,
-      p_name: trimmed,
+      p_pin: host.pin,
+      p_name: name,
     });
+    setIsAddingPlayer(false);
 
     if (error) {
-      setAddPlayerError(
-        error.message === "invalid pin"
-          ? "host PIN required."
-          : "couldn't add the player.",
-      );
-      setIsAddingPlayer(false);
+      if (isInvalidPinError(error)) {
+        closeAddForm();
+        pinRejected();
+      } else if (/duplicate name/i.test(error.message ?? "")) {
+        // Another device added the same name first; the server enforces the same rule as the form.
+        setAddPlayerError(NAME_PROBLEM_MESSAGES.duplicate);
+        void live.refresh();
+      } else {
+        setAddPlayerError("Couldn't add them. Try again.");
+      }
       return;
     }
 
-    await refreshPlayers();
-    setNewPlayerName("");
-    setGhostState("idle");
-    setIsAddingPlayer(false);
-  }
-
-  async function copyLink() {
-    try {
-      const shareUrl = buildSessionUrl({
-        origin: window.location.origin,
-        sessionId,
-        shortCode: session?.short_code,
-      });
-
-      await navigator.clipboard.writeText(shareUrl);
-      setCopyState("copied");
-      setTimeout(() => setCopyState("idle"), 2000);
-    } catch {
-      // Clipboard not available
-    }
+    const row = Array.isArray(data) ? (data[0] as LivePlayer | undefined) : undefined;
+    if (row) live.applyPlayer(row);
+    else void live.refresh();
+    live.notifyPeers();
+    setAnnouncement(`${name} joined the table.`);
+    closeAddForm();
   }
 
   async function deletePlayer() {
     if (!supabase || !deletePlayerId || isDeletingPlayer) return;
     setIsDeletingPlayer(true);
-    setErrorMessage("");
+    setDeleteError("");
+    const name = deletePlayerName;
 
-    const storedPin = getStoredPin(sessionId);
     const { error } = await supabase.rpc("delete_player_with_pin", {
       p_player_id: deletePlayerId,
       p_session_id: sessionId,
-      p_pin: storedPin,
+      p_pin: host.pin,
     });
+    setIsDeletingPlayer(false);
 
     if (error) {
-      setErrorMessage("couldn't remove the player. please try again.");
-      setIsDeletingPlayer(false);
-      setDeletePlayerId(null);
+      if (isInvalidPinError(error)) {
+        setDeletePlayerId(null);
+        pinRejected();
+      } else {
+        setDeleteError("Couldn't remove them. Try again.");
+      }
       return;
     }
 
-    setPlayers((current) => current.filter((p) => p.id !== deletePlayerId));
+    live.removePlayer(deletePlayerId);
+    live.notifyPeers();
     setDeletePlayerId(null);
-    setIsDeletingPlayer(false);
+    setAnnouncement(`${name ?? "Player"} removed.`);
   }
 
-  async function adjustBuyIn(player: Player, delta: 1 | -1) {
-    if (!supabase || pendingBuyIn) return;
-    setPendingBuyIn({ playerId: player.id, delta });
-    setErrorMessage("");
-
-    const storedPin = getStoredPin(sessionId);
-    const { data, error } = await supabase
-      .rpc("adjust_player_buy_in", {
-        player_id: player.id,
-        p_delta: delta,
-        p_pin: storedPin,
-      })
-      .single<Player>();
-
-    if (error || !data) {
-      await refreshPlayers();
-      setErrorMessage("something went wrong. please try again.");
-      setPendingBuyIn(null);
-      return;
+  async function copyLink() {
+    if (!shareUrl) return;
+    const outcome = await copyText(shareUrl);
+    setCopyState(outcome);
+    if (outcome === "copied") {
+      setAnnouncement("Link copied.");
+      window.setTimeout(() => setCopyState((s) => (s === "copied" ? "idle" : s)), 2000);
     }
-
-    setPlayers((currentPlayers) =>
-      currentPlayers.map((currentPlayer) =>
-        currentPlayer.id === data.id ? data : currentPlayer,
-      ),
-    );
-    setPendingBuyIn(null);
   }
+
+  async function unlock(pin: string) {
+    const result = await host.unlock(pin);
+    if (result === "ok") {
+      setShowPinDialog(false);
+      setBanner("");
+      setAnnouncement("Edit mode unlocked.");
+    }
+    return result;
+  }
+
+  const sessionSync = syncLabel(sync);
 
   return (
     <main
       style={{
         background: "var(--bg)",
         color: "var(--ink)",
-        minHeight: "100vh",
+        minHeight: "100dvh",
         position: "relative",
         overflowX: "hidden",
       }}
     >
       <div className="felt-motif" />
 
-      {/* ── PIN modal ── */}
-      <AnimatePresence>
-        {showPinModal ? (
-          <ModalShell>
-            <p style={modalEyebrow}>host PIN</p>
-            <h2 style={modalHeading}>unlock to edit.</h2>
-            <p style={modalBody}>Enter the 4-digit host PIN to enable edit mode.</p>
-            <input
-              autoFocus
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
-              pattern="[0-9]*"
-              value={pinInput}
-              onChange={(e) => {
-                const val = e.target.value.replace(/\D/g, "").slice(0, 4);
-                setPinInput(val);
-                setPinError("");
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && pinInput.length === 4) verifyPin();
-                if (e.key === "Escape") cancelPinModal();
-              }}
-              placeholder="----"
-              style={{
-                marginTop: 16,
-                height: 56,
-                width: "100%",
-                border: "1px solid var(--rule)",
-                background: "var(--bg-elev)",
-                padding: "0 12px",
-                textAlign: "center",
-                fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                fontSize: 28,
-                letterSpacing: "0.5em",
-                color: "var(--ink)",
-                outline: "none",
-                transition: "border-color 0.15s ease",
-              }}
-              className="focus:border-[var(--terra)]"
-            />
-            {pinError ? (
-              <p style={{ marginTop: 8, fontSize: 13, color: "var(--terra)" }}>
-                {pinError}
-              </p>
-            ) : null}
-            <div style={modalBtnRow}>
-              <motion.button
-                type="button"
-                onClick={cancelPinModal}
-                whileTap={{ scale: 0.97 }}
-                style={{
-                  ...monoBtn,
-                  border: "1px solid var(--rule)",
-                  color: "var(--ink-soft)",
-                }}
-                className="hover:border-[var(--terra)] hover:text-[var(--ink)]"
-              >
-                cancel.
-              </motion.button>
-              <motion.button
-                type="button"
-                onClick={verifyPin}
-                disabled={pinInput.length !== 4 || isVerifyingPin}
-                whileTap={{ scale: 0.97 }}
-                style={{
-                  ...monoBtn,
-                  border: "1px solid var(--ink)",
-                  background: "var(--ink)",
-                  color: "var(--bg)",
-                }}
-                className="enabled:hover:bg-[var(--terra)] enabled:hover:border-[var(--terra)] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isVerifyingPin ? "checking..." : "unlock."}
-              </motion.button>
-            </div>
-          </ModalShell>
-        ) : null}
-      </AnimatePresence>
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
 
-      {/* ── Delete confirmation modal ── */}
-      <AnimatePresence>
-        {deletePlayerId ? (
-          <ModalShell>
-            <p style={modalEyebrow}>confirm</p>
-            <h2 style={modalHeading}>
-              Remove {players.find((p) => p.id === deletePlayerId)?.name}?
-            </h2>
-            <p style={modalBody}>
-              This will remove the player AND their buy-ins from the table bank.
-            </p>
-            <div style={modalBtnRow}>
-              <motion.button
-                type="button"
-                onClick={() => setDeletePlayerId(null)}
-                disabled={isDeletingPlayer}
-                whileTap={{ scale: 0.97 }}
-                style={{
-                  ...monoBtn,
-                  border: "1px solid var(--rule)",
-                  color: "var(--ink-soft)",
-                }}
-                className="hover:border-[var(--terra)] hover:text-[var(--ink)] disabled:opacity-50"
-              >
-                cancel.
-              </motion.button>
-              <motion.button
-                type="button"
-                onClick={deletePlayer}
-                disabled={isDeletingPlayer}
-                whileTap={{ scale: 0.97 }}
-                style={{
-                  ...monoBtn,
-                  border: "1px solid var(--terra)",
-                  background: "var(--terra)",
-                  color: "var(--bg)",
-                }}
-                className="enabled:hover:bg-transparent enabled:hover:text-[var(--terra)] disabled:cursor-wait disabled:opacity-50"
-              >
-                {isDeletingPlayer ? "removing..." : "delete."}
-              </motion.button>
-            </div>
-          </ModalShell>
+      <PinDialog open={showPinDialog} onClose={() => setShowPinDialog(false)} onUnlock={unlock} />
+
+      <Dialog
+        open={Boolean(deletePlayerId)}
+        onClose={() => {
+          setDeletePlayerId(null);
+          setDeleteError("");
+        }}
+        dismissible={!isDeletingPlayer}
+        eyebrow="confirm"
+        title={`Remove ${deletePlayerName ?? "player"}?`}
+        description="This removes them and their buy-ins from the table bank."
+      >
+        {deleteError ? (
+          <p role="alert" style={{ marginTop: 12, fontSize: 13, color: "var(--terra)" }}>
+            {deleteError}
+          </p>
         ) : null}
-      </AnimatePresence>
+        <DialogActions>
+          <button
+            type="button"
+            onClick={() => {
+              setDeletePlayerId(null);
+              setDeleteError("");
+            }}
+            disabled={isDeletingPlayer}
+            style={{ ...monoButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
+            className="hover:border-[var(--terra)] hover:text-[var(--ink)] disabled:opacity-50"
+          >
+            keep.
+          </button>
+          <button
+            type="button"
+            onClick={deletePlayer}
+            disabled={isDeletingPlayer}
+            style={{ ...monoButton, flex: 1, border: "1px solid var(--terra)", background: "var(--terra)", color: "var(--bg)" }}
+            className="enabled:hover:bg-transparent enabled:hover:text-[var(--terra)] disabled:cursor-wait disabled:opacity-50"
+          >
+            {isDeletingPlayer ? "removing..." : "remove."}
+          </button>
+        </DialogActions>
+      </Dialog>
 
       <div
         style={{
@@ -714,87 +506,67 @@ export function SessionView({ sessionId }: SessionViewProps) {
           zIndex: 1,
           maxWidth: 1000,
           margin: "0 auto",
-          padding: "0 20px 80px",
+          padding: "0 16px calc(64px + env(safe-area-inset-bottom))",
         }}
         className="sm:px-10"
       >
-        {/* ── Header bar ── */}
-        <div style={{ paddingTop: 14, paddingBottom: 16 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <Link
-              href="/"
-              className="wordmark-link"
-              style={{
-                fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                fontSize: 12,
-                fontWeight: 500,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-              }}
-            >
-              pokerbook
-            </Link>
-            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              {loadingState === "ready" ? (
-                <span
-                  style={{
-                    fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                    fontSize: 11,
-                    fontWeight: 500,
-                    letterSpacing: "0.16em",
-                    textTransform: "uppercase",
-                    color: "var(--felt)",
-                  }}
-                >
-                  {isHost ? "live · edit" : "live now"}
-                </span>
-              ) : null}
-              <SuitRow size={11} />
-            </div>
-          </div>
-          <div style={{ borderTop: "1px solid var(--rule)", marginTop: 12 }} />
-        </div>
+        <AppHeader
+          right={
+            loadState === "ready" && !host.isChecking ? (
+              <span
+                style={{
+                  fontFamily: MONO,
+                  fontSize: 11,
+                  fontWeight: 500,
+                  letterSpacing: "0.16em",
+                  textTransform: "uppercase",
+                  color: isHost ? "var(--felt)" : "var(--ink-soft)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {isHost ? "editing" : "view only"}
+              </span>
+            ) : null
+          }
+        />
 
-        {loadingState === "loading" && (
-          <SessionMessage eyebrow="loading" headline="finding the table." />
-        )}
-        {loadingState === "missing" && (
-          <SessionMessage
+        {loadState === "loading" && <PageMessage busy eyebrow="loading" headline="finding the table." />}
+        {loadState === "missing" && (
+          <PageMessage
             eyebrow="not found"
             headline="no table here."
-            body="Check the link and try again."
+            body="Check the link with your host and try again."
+            action={
+              <Link href="/" className="btn-ghost-felt" style={{ minHeight: 44 }}>
+                go home.
+              </Link>
+            }
           />
         )}
-        {loadingState === "error" && (
-          <SessionMessage
-            eyebrow="blocked"
+        {loadState === "error" && (
+          <PageMessage
+            eyebrow="can't connect"
             headline="couldn't load this one."
-            body={errorMessage || "Try refreshing the page."}
+            body="Pokerbook couldn't reach the table. Check your connection and try again."
+            action={
+              <button type="button" onClick={() => void live.refresh()} className="btn-ghost-felt" style={{ minHeight: 44 }}>
+                try again.
+              </button>
+            }
           />
         )}
 
-        {loadingState === "ready" && session ? (
-          <div style={{ paddingTop: 32 }}>
+        {loadState === "ready" && session ? (
+          <div style={{ paddingTop: 24 }}>
             {/* ── Page header ── */}
             <header
-              style={{
-                display: "grid",
-                gap: 24,
-                borderBottom: "1px solid var(--rule)",
-                paddingBottom: 32,
-              }}
-              className="lg:grid-cols-[1fr_auto] lg:items-end"
+              style={{ display: "grid", gap: 20, borderBottom: "1px solid var(--rule)", paddingBottom: 24 }}
+              className="lg:grid-cols-[1fr_auto] lg:items-end lg:gap-6 lg:pb-8"
             >
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <p
                   style={{
-                    fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
+                    fontFamily: MONO,
                     fontSize: 11,
                     fontWeight: 500,
                     letterSpacing: "0.16em",
@@ -802,18 +574,19 @@ export function SessionView({ sessionId }: SessionViewProps) {
                     color: "var(--terra)",
                   }}
                 >
-                  ♠ active session
+                  <span aria-hidden="true">♠ </span>active session
                 </p>
 
                 <h1
                   style={{
-                    fontFamily: "var(--font-instrument-serif), serif",
-                    fontSize: "clamp(40px, 8vw, 80px)",
+                    fontFamily: SERIF,
+                    fontSize: "clamp(38px, 9vw, 80px)",
                     fontWeight: 400,
-                    lineHeight: 0.95,
+                    lineHeight: 0.98,
                     letterSpacing: "-0.02em",
                     color: "var(--ink)",
-                    marginTop: 14,
+                    marginTop: 12,
+                    overflowWrap: "anywhere",
                   }}
                 >
                   {session.name || "poker night"}
@@ -822,480 +595,234 @@ export function SessionView({ sessionId }: SessionViewProps) {
 
                 <p
                   style={{
-                    fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                    fontSize: 11,
-                    fontWeight: 500,
-                    letterSpacing: "0.18em",
-                    textTransform: "uppercase",
-                    color: "var(--felt)",
-                    marginTop: 14,
-                  }}
-                >
-                  live now · {players.length} at the table
-                </p>
-
-                {isHost ? (
-                  <motion.button
-                    type="button"
-                    onClick={copyLink}
-                    whileTap={{ scale: 0.97 }}
-                    style={{
-                      marginTop: 20,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                      height: 40,
-                      border: "1px solid var(--felt)",
-                      padding: "0 16px",
-                      fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                      fontSize: 11,
-                      fontWeight: 500,
-                      letterSpacing: "0.12em",
-                      textTransform: "uppercase",
-                      color: "var(--felt)",
-                      background: "transparent",
-                      cursor: "pointer",
-                      transition: "background 0.15s ease, color 0.15s ease",
-                    }}
-                    className="hover:bg-[var(--felt)] hover:text-[var(--bg)]"
-                  >
-                    {copyState === "copied" ? (
-                      "copied."
-                    ) : (
-                      <>
-                        <svg
-                          width="13"
-                          height="13"
-                          viewBox="0 0 13 13"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M4.5 1H2a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8.5" />
-                          <path d="M7.5 1H12v4.5" />
-                          <path d="M12 1L6 7" />
-                        </svg>
-                        copy link.
-                      </>
-                    )}
-                  </motion.button>
-                ) : null}
-              </div>
-
-              {/* Stat cards */}
-              <motion.div
-                variants={containerVariants(0.07, 0.2)}
-                initial="hidden"
-                animate="show"
-                style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}
-                className="lg:min-w-[440px]"
-              >
-                <Stat label="buy-in" value={formatCurrency(session.buy_in_amount)} />
-                <Stat label="total buy-ins" value={String(totalBuyIns)} />
-                <Stat label="table bank" value={formatCurrency(tableBank)} />
-              </motion.div>
-            </header>
-
-            {/* View-only banner */}
-            {!isHost && sessionHasPin ? (
-              <motion.button
-                type="button"
-                onClick={() => setShowPinModal(true)}
-                whileTap={{ scale: 0.99 }}
-                style={{
-                  marginTop: 20,
-                  display: "flex",
-                  width: "100%",
-                  cursor: "pointer",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  border: "1px solid var(--rule)",
-                  background: "var(--bg-card)",
-                  padding: "12px 16px",
-                  textAlign: "left",
-                  transition: "border-color 0.15s ease",
-                }}
-                className="hover:border-[var(--terra)]"
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
+                    fontFamily: MONO,
                     fontSize: 11,
                     fontWeight: 500,
                     letterSpacing: "0.16em",
                     textTransform: "uppercase",
-                    color: "var(--ink-soft)",
+                    marginTop: 12,
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "4px 8px",
                   }}
                 >
-                  view only · enter host PIN to edit
-                </span>
-                <span
-                  style={{
-                    flexShrink: 0,
-                    fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                    fontSize: 11,
-                    color: "var(--terra)",
-                  }}
-                >
-                  unlock →
-                </span>
-              </motion.button>
-            ) : null}
+                  <span style={{ color: sessionSync.color }}>{sessionSync.text}</span>
+                  <span aria-hidden="true" style={{ color: "var(--ink-mute)" }}>·</span>
+                  <span style={{ color: "var(--ink-soft)" }}>{players.length} at the table</span>
+                </p>
 
-            {errorMessage ? (
-              <p
+                <button
+                  type="button"
+                  onClick={copyLink}
+                  style={{ ...monoButton, marginTop: 16, border: "1px solid var(--felt)", color: "var(--felt)" }}
+                  className="hover:bg-[var(--felt)] hover:text-[var(--bg)]"
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 13 13"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4.5 1H2a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8.5" />
+                    <path d="M7.5 1H12v4.5" />
+                    <path d="M12 1L6 7" />
+                  </svg>
+                  {copyState === "copied" ? "link copied." : "copy invite link."}
+                </button>
+                {copyState === "failed" ? (
+                  <CopyFallback label="invite link" text={shareUrl} onDismiss={() => setCopyState("idle")} />
+                ) : null}
+              </div>
+
+              <motion.div
+                variants={containerVariants(0.07, 0.2)}
+                initial="hidden"
+                animate="show"
+                style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}
+                className="lg:min-w-[440px]"
+              >
+                <StatCard label="buy-in" value={formatCurrency(session.buy_in_amount)} />
+                <StatCard label="buy-ins" value={String(totalBuyIns)} />
+                <StatCard label="table bank" value={formatCurrency(tableBank)} />
+              </motion.div>
+            </header>
+
+            {/* Access state */}
+            {host.isChecking ? (
+              <p role="status" style={{ ...monoLabel, marginTop: 16 }}>
+                checking edit access…
+              </p>
+            ) : null}
+            {host.access.mode === "viewer" ? (
+              <div
                 style={{
-                  marginTop: 20,
-                  border: "1px solid var(--terra)",
+                  marginTop: 16,
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  border: "1px solid var(--rule-strong)",
                   background: "var(--bg-card)",
-                  padding: 12,
-                  fontSize: 13,
-                  color: "var(--terra)",
+                  padding: "12px 14px",
                 }}
               >
-                {errorMessage}
+                <div style={{ minWidth: 0, flex: "1 1 200px" }}>
+                  <p style={{ ...monoLabel, color: "var(--ink-soft)", display: "flex", alignItems: "center", gap: 6 }}>
+                    <svg width="10" height="12" viewBox="0 0 10 12" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+                      <rect x="0.65" y="5.15" width="8.7" height="6.2" />
+                      <path d="M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5" />
+                    </svg>
+                    view only
+                  </p>
+                  <p style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45, color: "var(--ink-soft)" }}>{viewOnlyNote}</p>
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {host.access.reason === "check-failed" ? (
+                    <button
+                      type="button"
+                      onClick={() => void host.retry()}
+                      style={{ ...monoButton, border: "1px solid var(--rule-strong)", color: "var(--ink-soft)" }}
+                      className="hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                    >
+                      retry.
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setShowPinDialog(true)}
+                    style={{ ...monoButton, border: "1px solid var(--terra)", color: "var(--terra)" }}
+                    className="hover:bg-[var(--terra)] hover:text-[var(--bg)]"
+                  >
+                    unlock to edit.
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {banner ? (
+              <p role="alert" style={{ ...alertBox, marginTop: 16 }}>
+                {banner}
               </p>
             ) : null}
 
             {/* Player cards */}
             <motion.div
-              variants={containerVariants(0.06, 0.35)}
+              variants={containerVariants(0.06, 0.3)}
               initial="hidden"
               animate="show"
-              style={{ marginTop: 24, display: "grid", gap: 14 }}
+              style={{ marginTop: 20, display: "grid", gap: 12 }}
               className="sm:grid-cols-2 lg:grid-cols-3"
             >
               <AnimatePresence mode="popLayout">
-                {players.map((player) => {
-                  const playerInFor = player.total_buy_ins * session.buy_in_amount;
-                  const pendingDelta =
-                    pendingBuyIn?.playerId === player.id ? pendingBuyIn.delta : null;
-                  const canSubtractBuyIn = player.total_buy_ins > 1;
+                {players.map((player) => (
+                  <PlayerCard
+                    key={player.id}
+                    player={player}
+                    buyInAmount={session.buy_in_amount}
+                    isHost={isHost}
+                    pendingDelta={pending[player.id] ?? null}
+                    error={playerErrors[player.id] ?? null}
+                    onAdjust={(delta) => void adjustBuyIn(player, delta)}
+                    onRemove={() => {
+                      setDeleteError("");
+                      setDeletePlayerId(player.id);
+                    }}
+                  />
+                ))}
 
-                  return (
-                    <motion.article
-                      key={player.id}
-                      layout
-                      variants={cardVariants}
-                      exit="exit"
-                      style={{
-                        minWidth: 0,
-                        border: "1px solid var(--rule)",
-                        background: "var(--bg-card)",
-                        padding: 20,
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "flex-start",
-                          justifyContent: "space-between",
-                          gap: 12,
-                        }}
-                      >
-                        <div style={{ minWidth: 0 }}>
-                          <p
-                            style={{
-                              fontFamily: "var(--font-instrument-serif), serif",
-                              fontStyle: "italic",
-                              fontSize: 24,
-                              fontWeight: 400,
-                              letterSpacing: "-0.01em",
-                              lineHeight: 1.1,
-                              color: "var(--ink)",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {player.name}
-                          </p>
-                          <p
-                            style={{
-                              marginTop: 6,
-                              fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                              fontSize: 10,
-                              fontWeight: 500,
-                              letterSpacing: "0.16em",
-                              textTransform: "uppercase",
-                              color: "var(--ink-mute)",
-                            }}
-                          >
-                            in for {formatCurrency(playerInFor)}
-                          </p>
-                        </div>
-
-                        <div
-                          style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "flex-end",
-                            gap: 2,
-                            flexShrink: 0,
-                          }}
-                        >
-                          {isHost ? (
-                            <motion.button
-                              type="button"
-                              onClick={() => setDeletePlayerId(player.id)}
-                              disabled={Boolean(pendingBuyIn)}
-                              aria-label={`Remove ${player.name}`}
-                              whileTap={{ scale: 0.9 }}
-                              style={{
-                                display: "flex",
-                                height: 28,
-                                width: 28,
-                                alignItems: "center",
-                                justifyContent: "center",
-                                fontSize: 18,
-                                color: "var(--ink-mute)",
-                                background: "transparent",
-                                border: "none",
-                                cursor: "pointer",
-                                transition: "color 0.15s ease",
-                              }}
-                              className="hover:text-[var(--terra)] disabled:opacity-40"
-                            >
-                              ×
-                            </motion.button>
-                          ) : null}
-                          <div
-                            style={{
-                              overflow: "hidden",
-                              minWidth: 28,
-                              textAlign: "right",
-                            }}
-                          >
-                            <AnimatePresence mode="popLayout" initial={false}>
-                              <motion.span
-                                key={player.total_buy_ins}
-                                initial={{ opacity: 0, y: -10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: 10 }}
-                                transition={{ duration: 0.2, ease }}
-                                style={{
-                                  display: "block",
-                                  fontFamily: "var(--font-instrument-serif), serif",
-                                  fontStyle: "italic",
-                                  fontSize: 32,
-                                  fontWeight: 400,
-                                  lineHeight: 1,
-                                  color: "var(--terra)",
-                                }}
-                              >
-                                {player.total_buy_ins}
-                              </motion.span>
-                            </AnimatePresence>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style={{ marginTop: 16 }}>
-                        <ChipDots count={player.total_buy_ins} />
-                      </div>
-
-                      <div
-                        style={{
-                          marginTop: 16,
-                          display: "flex",
-                          alignItems: "flex-end",
-                          justifyContent: "space-between",
-                          gap: 12,
-                        }}
-                      >
-                        <p
-                          style={{
-                            fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                            fontSize: 10,
-                            fontWeight: 500,
-                            letterSpacing: "0.16em",
-                            textTransform: "uppercase",
-                            color: "var(--ink-mute)",
-                          }}
-                        >
-                          buy-ins
-                        </p>
-                        {isHost ? (
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 8,
-                            }}
-                          >
-                            <motion.button
-                              type="button"
-                              onClick={() => adjustBuyIn(player, -1)}
-                              disabled={Boolean(pendingBuyIn) || !canSubtractBuyIn}
-                              aria-label={`Subtract one buy-in from ${player.name}`}
-                              whileTap={{ scale: 0.96 }}
-                              style={{
-                                height: 40,
-                                width: 40,
-                                border: "1px solid var(--rule-strong)",
-                                fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                                fontSize: 16,
-                                fontWeight: 500,
-                                color: "var(--ink)",
-                                background: "transparent",
-                                cursor: "pointer",
-                                transition: "background 0.15s ease, color 0.15s ease",
-                              }}
-                              className="enabled:hover:bg-[var(--ink)] enabled:hover:text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              {pendingDelta === -1 ? "..." : "-"}
-                            </motion.button>
-                            <motion.button
-                              type="button"
-                              onClick={() => adjustBuyIn(player, 1)}
-                              disabled={Boolean(pendingBuyIn)}
-                              aria-label={`Add one buy-in for ${player.name}`}
-                              whileTap={{ scale: 0.96 }}
-                              style={{
-                                height: 40,
-                                border: "1px solid var(--terra)",
-                                padding: "0 16px",
-                                fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                                fontSize: 11,
-                                fontWeight: 500,
-                                letterSpacing: "0.12em",
-                                textTransform: "uppercase",
-                                color: "var(--terra)",
-                                background: "transparent",
-                                cursor: "pointer",
-                                transition: "background 0.15s ease, color 0.15s ease",
-                              }}
-                              className="enabled:hover:bg-[var(--terra)] enabled:hover:text-[var(--bg)] disabled:cursor-wait disabled:opacity-50"
-                            >
-                              {pendingDelta === 1 ? "adding..." : "+1 buy-in."}
-                            </motion.button>
-                          </div>
-                        ) : null}
-                      </div>
-                    </motion.article>
-                  );
-                })}
-
-                {/* Ghost tile: add player */}
-                {isHost && players.length >= MAX_PLAYERS && (
+                {isHost && players.length >= MAX_PLAYERS ? (
                   <motion.article
                     key="ghost-full"
                     variants={cardVariants}
                     style={{
                       display: "flex",
-                      minHeight: 160,
-                      minWidth: 0,
-                      flexDirection: "column",
+                      minHeight: 120,
                       alignItems: "center",
                       justifyContent: "center",
                       border: "1px dashed var(--rule)",
                       padding: 20,
-                      opacity: 0.5,
+                      opacity: 0.6,
                     }}
                   >
-                    <p
-                      style={{
-                        fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                        fontSize: 10,
-                        fontWeight: 500,
-                        letterSpacing: "0.14em",
-                        textTransform: "uppercase",
-                        color: "var(--ink-mute)",
-                      }}
-                    >
-                      session full.
-                    </p>
+                    <p style={monoLabel}>table full · {MAX_PLAYERS} players max.</p>
                   </motion.article>
-                )}
+                ) : null}
 
-                {isHost && players.length < MAX_PLAYERS && ghostState === "idle" && (
-                  <motion.article
+                {isHost && players.length < MAX_PLAYERS && !isAddFormOpen ? (
+                  <motion.button
                     key="ghost-add"
+                    type="button"
                     variants={cardVariants}
-                    onClick={() => setGhostState("form")}
+                    onClick={() => setIsAddFormOpen(true)}
                     whileTap={{ scale: 0.98 }}
                     style={{
                       display: "flex",
-                      minHeight: 160,
+                      minHeight: 120,
                       minWidth: 0,
+                      width: "100%",
                       cursor: "pointer",
                       flexDirection: "column",
                       alignItems: "center",
                       justifyContent: "center",
-                      border: "1px dashed var(--rule)",
+                      border: "1px dashed var(--rule-strong)",
+                      background: "transparent",
                       padding: 20,
                       transition: "border-color 0.15s ease, background 0.15s ease",
                     }}
                     className="hover:border-[var(--ink-mute)] hover:bg-[var(--bg-elev)]"
                   >
-                    <span
-                      style={{ fontSize: 28, fontWeight: 300, color: "var(--ink-mute)" }}
-                    >
+                    <span aria-hidden="true" style={{ fontSize: 28, fontWeight: 300, color: "var(--ink-soft)" }}>
                       +
                     </span>
-                    <p
-                      style={{
-                        marginTop: 8,
-                        fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                        fontSize: 10,
-                        fontWeight: 500,
-                        letterSpacing: "0.14em",
-                        textTransform: "uppercase",
-                        color: "var(--ink-mute)",
-                      }}
-                    >
-                      add player.
-                    </p>
-                  </motion.article>
-                )}
+                    <span style={{ ...monoLabel, marginTop: 6, color: "var(--ink-soft)" }}>add player.</span>
+                  </motion.button>
+                ) : null}
 
-                {isHost && players.length < MAX_PLAYERS && ghostState === "form" && (
-                  <motion.article
+                {isHost && players.length < MAX_PLAYERS && isAddFormOpen ? (
+                  <motion.form
                     key="ghost-form"
                     variants={cardVariants}
-                    style={{
-                      minWidth: 0,
-                      border: "1px solid var(--rule)",
-                      background: "var(--bg-card)",
-                      padding: 20,
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void addPlayer();
                     }}
+                    style={{ minWidth: 0, border: "1px solid var(--rule)", background: "var(--bg-card)", padding: 16 }}
                   >
-                    <p
-                      style={{
-                        fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                        fontSize: 10,
-                        fontWeight: 500,
-                        letterSpacing: "0.16em",
-                        textTransform: "uppercase",
-                        color: "var(--ink-mute)",
-                      }}
-                    >
+                    <label htmlFor={addInputId} style={monoLabel}>
                       new player.
-                    </p>
+                    </label>
                     <input
+                      id={addInputId}
                       autoFocus
                       type="text"
+                      autoComplete="off"
+                      enterKeyHint="done"
+                      maxLength={40}
                       placeholder="name"
                       value={newPlayerName}
+                      aria-invalid={addPlayerError ? true : undefined}
+                      aria-describedby={addPlayerError ? addErrorId : undefined}
                       onChange={(e) => {
                         setNewPlayerName(e.target.value);
                         setAddPlayerError("");
                       }}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter") addPlayer();
-                        if (e.key === "Escape") cancelAddPlayer();
+                        if (e.key === "Escape") closeAddForm();
                       }}
                       style={{
-                        marginTop: 10,
+                        marginTop: 8,
                         height: 44,
                         width: "100%",
-                        border: "1px solid var(--rule)",
+                        border: `1px solid ${addPlayerError ? "var(--terra)" : "var(--rule)"}`,
                         background: "var(--bg-elev)",
                         padding: "0 12px",
-                        fontSize: 15,
+                        fontSize: 16,
                         color: "var(--ink)",
                         outline: "none",
                         transition: "border-color 0.15s ease",
@@ -1303,72 +830,41 @@ export function SessionView({ sessionId }: SessionViewProps) {
                       className="placeholder:text-[var(--ink-mute)]/60 focus:border-[var(--ink)]"
                     />
                     {addPlayerError ? (
-                      <p style={{ marginTop: 6, fontSize: 12, color: "var(--terra)" }}>
+                      <p id={addErrorId} role="alert" style={{ marginTop: 6, fontSize: 13, color: "var(--terra)" }}>
                         {addPlayerError}
                       </p>
                     ) : null}
                     <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
-                      <motion.button
+                      <button
                         type="button"
-                        onClick={cancelAddPlayer}
-                        whileTap={{ scale: 0.97 }}
-                        style={{
-                          ...monoBtn,
-                          border: "1px solid var(--rule)",
-                          color: "var(--ink-soft)",
-                        }}
+                        onClick={closeAddForm}
+                        style={{ ...monoButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
                         className="hover:border-[var(--terra)] hover:text-[var(--ink)]"
                       >
                         cancel.
-                      </motion.button>
-                      <motion.button
-                        type="button"
-                        onClick={addPlayer}
+                      </button>
+                      <button
+                        type="submit"
                         disabled={!newPlayerName.trim() || isAddingPlayer}
-                        whileTap={{ scale: 0.97 }}
-                        style={{
-                          ...monoBtn,
-                          border: "1px solid var(--felt)",
-                          color: "var(--felt)",
-                        }}
+                        style={{ ...monoButton, flex: 1, border: "1px solid var(--felt)", color: "var(--felt)" }}
                         className="enabled:hover:bg-[var(--felt)] enabled:hover:text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {isAddingPlayer ? "adding..." : "add."}
-                      </motion.button>
+                      </button>
                     </div>
-                  </motion.article>
-                )}
+                  </motion.form>
+                ) : null}
               </AnimatePresence>
             </motion.div>
 
             {/* End session footer */}
             {isHost ? (
-              <div
-                style={{
-                  marginTop: 32,
-                  borderTop: "1px solid var(--rule)",
-                  paddingTop: 24,
-                }}
-              >
-                <div
-                  style={{ display: "grid", gap: 16 }}
-                  className="sm:grid-cols-[1fr_auto] sm:items-center"
-                >
-                  <p
-                    style={{
-                      fontSize: 14,
-                      lineHeight: 1.6,
-                      color: "var(--ink-soft)",
-                      maxWidth: 480,
-                    }}
-                  >
-                    Done with the last hand? Enter final chips before closing
-                    the table.
+              <div style={{ marginTop: 28, borderTop: "1px solid var(--rule)", paddingTop: 20 }}>
+                <div style={{ display: "grid", gap: 14 }} className="sm:grid-cols-[1fr_auto] sm:items-center">
+                  <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--ink-soft)", maxWidth: 480 }}>
+                    Done with the last hand? Enter final chips before closing the table.
                   </p>
-                  <Link
-                    href={`/session/${sessionId}/end`}
-                    className="btn-terra"
-                  >
+                  <Link href={`/session/${sessionId}/end`} className="btn-terra" style={{ minHeight: 48 }}>
                     end session.
                   </Link>
                 </div>

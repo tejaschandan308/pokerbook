@@ -1,50 +1,40 @@
 "use client";
 
 import type { FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
-import { getStoredPin } from "@/lib/pin-auth";
+import { formatCurrency, listNames, plural } from "@/lib/format";
+import { isInvalidPinError } from "@/lib/host-access";
+import {
+  MAX_CHIP_VALUE,
+  MAX_CORRECTION_SHARE,
+  classifyChipInput,
+  parseChipValue,
+  planEqualCorrection,
+  summarizeCounts,
+  type CorrectionPlan,
+  type CountRow,
+} from "@/lib/final-count";
+import {
+  diffAgainstServer,
+  finaliseCounts,
+  type FinalCount,
+  type FinaliseApi,
+  type FinaliseResult,
+  type ServerState,
+} from "@/lib/finalise";
+import { useLiveSession, type LivePlayer } from "@/hooks/use-live-session";
+import { useHostAccess, viewOnlyMessage } from "@/hooks/use-host-access";
 import { AppHeader } from "@/components/ui/app-header";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Eyebrow } from "@/components/ui/eyebrow";
-
-type Session = {
-  id: string;
-  name: string | null;
-  buy_in_amount: number;
-  status: "active" | "ended" | string;
-};
-
-type Player = {
-  id: string;
-  name: string;
-  total_buy_ins: number;
-  final_chips: number | null;
-  created_at: string;
-};
-
-type PlayerForm = {
-  id: string;
-  name: string;
-  buyIns: string;
-  finalChips: string;
-};
-
-type FieldErrors = {
-  buyIns?: string;
-  finalChips?: string;
-};
-
-const currencyFormatter = new Intl.NumberFormat("en-IN", {
-  currency: "INR",
-  maximumFractionDigits: 0,
-  style: "currency",
-});
-
-function formatCurrency(amount: number) {
-  return currencyFormatter.format(amount);
-}
+import { PageMessage } from "@/components/ui/page-message";
+import { PinDialog } from "@/components/ui/pin-dialog";
+import { StatCard } from "@/components/ui/stat-card";
+import { MONO, SERIF, alertBox, monoButton, monoLabel } from "@/components/ui/styles";
 
 /* ─── Animation constants ────────────────────────────────────────────────── */
 
@@ -55,11 +45,6 @@ const rowVariants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.32, ease } },
 };
 
-const statVariants = {
-  hidden: { opacity: 0, y: 8 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease } },
-};
-
 function containerVariants(stagger = 0.07, delay = 0.1) {
   return {
     hidden: {},
@@ -67,257 +52,122 @@ function containerVariants(stagger = 0.07, delay = 0.1) {
   };
 }
 
-/* ─── Stat card with animated number ────────────────────────────────────── */
+/* ─── Finalisation API (Supabase) ────────────────────────────────────────── */
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <motion.div
-      variants={statVariants}
-      style={{
-        minWidth: 0,
-        border: "1px solid var(--rule)",
-        background: "var(--bg-card)",
-        padding: "14px 16px",
-      }}
-    >
-      <p
-        style={{
-          fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-          fontSize: 10,
-          fontWeight: 500,
-          letterSpacing: "0.16em",
-          textTransform: "uppercase",
-          color: "var(--ink-mute)",
-        }}
-      >
-        {label}
-      </p>
-      <div style={{ marginTop: 8, overflow: "hidden", position: "relative" }}>
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.p
-            key={value}
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            transition={{ duration: 0.22, ease }}
-            style={{
-              fontFamily: "var(--font-instrument-serif), serif",
-              fontSize: 22,
-              fontWeight: 400,
-              lineHeight: 1.1,
-              letterSpacing: "-0.01em",
-              color: "var(--ink)",
-            }}
-          >
-            {value}
-          </motion.p>
-        </AnimatePresence>
-      </div>
-    </motion.div>
-  );
+function createFinaliseApi(sessionId: string, pin: string | null): FinaliseApi {
+  const client = supabase!;
+  return {
+    async loadState(): Promise<ServerState> {
+      const [sessionRes, playersRes] = await Promise.all([
+        client.from("sessions").select("status,buy_in_amount").eq("id", sessionId).single(),
+        client
+          .from("players")
+          .select("id,name,total_buy_ins,final_chips")
+          .eq("session_id", sessionId)
+          .order("created_at", { ascending: true }),
+      ]);
+      if (sessionRes.error || playersRes.error || !sessionRes.data || !playersRes.data) {
+        throw sessionRes.error ?? playersRes.error ?? new Error("load failed");
+      }
+      return { status: sessionRes.data.status, buyInAmount: sessionRes.data.buy_in_amount, players: playersRes.data };
+    },
+    async finalizeAtomic(counts) {
+      const { error } = await client.rpc("finalize_session_with_pin", {
+        p_session_id: sessionId,
+        p_pin: pin,
+        p_counts: counts.map((c) => ({ id: c.id, total_buy_ins: c.buyIns, final_chips: c.finalChips })),
+      });
+      if (!error) return { ok: true };
+      const unavailable = error.code === "PGRST202" || error.code === "42883";
+      if (unavailable && process.env.NODE_ENV !== "production") {
+        console.warn(
+          "[pokerbook] finalize_session_with_pin is not installed, so final counts can't be saved. See supabase/pending/README.md.",
+        );
+      }
+      return { ok: false, unavailable, error };
+    },
+    isInvalidPin: isInvalidPinError,
+  };
 }
 
-/* ─── Loading / error message ────────────────────────────────────────────── */
+type SaveState = { status: "idle" } | { status: "saving" } | { status: "error"; message: string; short: string };
 
-function EndSessionMessage({
-  eyebrow,
-  headline,
-  body,
-}: {
-  eyebrow: string;
-  headline: string;
-  body?: string;
-}) {
-  return (
-    <div style={{ paddingTop: 80, paddingBottom: 80 }}>
-      <p
-        style={{
-          fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-          fontSize: 11,
-          fontWeight: 500,
-          letterSpacing: "0.16em",
-          textTransform: "uppercase",
-          color: "var(--terra)",
-        }}
-      >
-        {eyebrow}
-      </p>
-      <h1
-        style={{
-          fontFamily: "var(--font-instrument-serif), serif",
-          fontSize: "clamp(48px, 10vw, 96px)",
-          fontWeight: 400,
-          lineHeight: 0.95,
-          letterSpacing: "-0.02em",
-          color: "var(--ink)",
-          marginTop: 20,
-        }}
-      >
-        {headline}
-      </h1>
-      {body ? (
-        <p
-          style={{
-            fontSize: 15,
-            lineHeight: 1.6,
-            color: "var(--ink-soft)",
-            marginTop: 20,
-            maxWidth: 480,
-          }}
-        >
-          {body}
-        </p>
-      ) : null}
-    </div>
-  );
+function describeFailure(result: Extract<FinaliseResult, { ok: false }>, counts: FinalCount[]) {
+  if (result.invalidPin) {
+    return { message: "Your host PIN no longer works. Unlock again to save — your counts are still here.", short: "PIN needed." };
+  }
+  switch (result.stage) {
+    case "invalid":
+      return { message: "Some final chip values aren't whole rupees. Fix them, then save again.", short: "Check the counts." };
+    case "unavailable":
+      return {
+        message:
+          "Pokerbook can't save final counts safely right now, so nothing was saved and the table is still open. Your counts are still here — try again later.",
+        short: "Can't save safely yet.",
+      };
+    case "revalidate":
+      return { message: "Couldn't reach the table. Your counts are still here — check your connection and try again.", short: "Couldn't connect." };
+    case "conflict": {
+      const diff = result.latest ? diffAgainstServer(counts, result.latest.players) : null;
+      const parts: string[] = [];
+      if (diff?.buyInsChanged.length) parts.push(`${listNames(diff.buyInsChanged)}'s buy-ins changed`);
+      if (diff?.added.length) parts.push(`${listNames(diff.added)} joined`);
+      if (diff?.removed.length) parts.push(`${listNames(diff.removed)} left the table`);
+      const what = parts.length ? parts.join("; ") : "The table changed";
+      return { message: `${what} on another device. The numbers above are updated — check them and save again.`, short: "Table changed." };
+    }
+    case "unbalanced":
+      return { message: "Totals no longer match the table bank. Check buy-ins and counts, then save again.", short: "Totals don't match." };
+    case "save":
+      return {
+        message: "Couldn't save the counts. Nothing is final yet and your entries are still here — try again.",
+        short: "Didn't finish saving.",
+      };
+    case "verify":
+      return { message: "Couldn't confirm the counts saved correctly. Your entries are still here — try again.", short: "Couldn't confirm." };
+    case "end":
+      return { message: "Counts are saved, but the table didn't close. Try again to finish.", short: "Table didn't close." };
+  }
 }
 
 /* ─── Main component ─────────────────────────────────────────────────────── */
 
 export function EndSessionForm({ sessionId }: { sessionId: string }) {
   const router = useRouter();
-  const [session, setSession] = useState<Session | null>(null);
-  const [players, setPlayers] = useState<PlayerForm[]>([]);
-  const [loadingState, setLoadingState] = useState<
-    "loading" | "ready" | "missing" | "error"
-  >("loading");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, FieldErrors>>(
-    {},
-  );
-  const [submitError, setSubmitError] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isHost, setIsHost] = useState(false);
+  const live = useLiveSession(sessionId);
+  const host = useHostAccess(sessionId);
+  const { session, players, loadState } = live;
+
+  const [chipEntries, setChipEntries] = useState<Record<string, string>>({});
+  const [showErrors, setShowErrors] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>({ status: "idle" });
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
-  const [pendingBuyInPlayerId, setPendingBuyInPlayerId] = useState<
-    string | null
-  >(null);
+  const [pendingBuyIn, setPendingBuyIn] = useState<string | null>(null);
+  const pendingRef = useRef(false);
+  const [buyInError, setBuyInError] = useState<{ playerId: string; message: string } | null>(null);
+  const [correction, setCorrection] = useState<CorrectionPlan | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const [showPinDialog, setShowPinDialog] = useState(false);
 
-  const totalBuyIns = useMemo(
+  const isEditing = session?.status === "ended";
+  const isSaving = saveState.status === "saving";
+
+  const rows = useMemo<CountRow[]>(
     () =>
-      players.reduce((sum, player) => {
-        const parsedBuyIns = Number(player.buyIns);
-        return Number.isInteger(parsedBuyIns) ? sum + parsedBuyIns : sum;
-      }, 0),
-    [players],
+      players.map((p: LivePlayer) => ({
+        id: p.id,
+        name: p.name,
+        buyIns: p.total_buy_ins,
+        finalChips: chipEntries[p.id] ?? (p.final_chips === null ? "" : String(p.final_chips)),
+      })),
+    [players, chipEntries],
   );
 
-  const tableBank = session ? totalBuyIns * session.buy_in_amount : 0;
-
-  const allChipsFilled = useMemo(
-    () =>
-      players.length > 0 &&
-      players.every((p) => {
-        const v = p.finalChips.trim();
-        if (v === "") return false;
-        const n = Number(v);
-        return Number.isInteger(n) && n >= 0;
-      }),
-    [players],
-  );
-
-  const totalFinalChips = useMemo(
-    () =>
-      allChipsFilled
-        ? players.reduce((sum, p) => sum + Number(p.finalChips), 0)
-        : 0,
-    [players, allChipsFilled],
-  );
-
-  const delta = allChipsFilled ? totalFinalChips - tableBank : null;
-  const missingChipCounts = players.filter(
-    (player) => player.finalChips.trim() === "",
-  ).length;
-  const canSubmitFinalCounts = allChipsFilled && delta === 0 && isHost;
-  const showDeltaBar =
-    loadingState === "ready" &&
-    Boolean(session) &&
-    delta !== null &&
-    delta !== 0 &&
-    !isKeyboardOpen;
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadSession() {
-      if (!supabase) {
-        setLoadingState("error");
-        setSubmitError("supabase keys are missing.");
-        return;
-      }
-
-      setLoadingState("loading");
-      setSubmitError("");
-
-      const { data: sessionData, error: sessionError } = await supabase
-        .from("sessions")
-        .select("id,name,buy_in_amount,status")
-        .eq("id", sessionId)
-        .single();
-
-      if (!isMounted) return;
-
-      if (sessionError || !sessionData) {
-        setLoadingState("missing");
-        return;
-      }
-
-      const { data: hasPinData } = await supabase.rpc("session_has_pin", {
-        p_session_id: sessionId,
-      });
-
-      if (!isMounted) return;
-
-      if (hasPinData) {
-        const storedPin = getStoredPin(sessionId);
-        if (!storedPin) {
-          if (sessionData.status === "ended") {
-            router.replace(`/session/${sessionId}/summary`);
-          } else {
-            router.replace(`/session/${sessionId}`);
-          }
-          return;
-        }
-      }
-
-      if (isMounted) setIsHost(true);
-
-      if (sessionData.status === "ended") {
-        setIsEditing(true);
-      }
-
-      const { data: playerData, error: playersError } = await supabase
-        .from("players")
-        .select("id,name,total_buy_ins,final_chips,created_at")
-        .eq("session_id", sessionId)
-        .order("created_at", { ascending: true });
-
-      if (!isMounted) return;
-
-      if (playersError || !playerData) {
-        setLoadingState("error");
-        setSubmitError("couldn't load the table.");
-        return;
-      }
-
-      setSession(sessionData);
-      setPlayers(
-        playerData.map((player: Player) => ({
-          id: player.id,
-          name: player.name,
-          buyIns: String(player.total_buy_ins),
-          finalChips:
-            player.final_chips === null ? "" : String(player.final_chips),
-        })),
-      );
-      setLoadingState("ready");
-    }
-
-    loadSession();
-    return () => {
-      isMounted = false;
-    };
-  }, [router, sessionId]);
+  const summary = useMemo(() => summarizeCounts(rows, session?.buy_in_amount ?? 0), [rows, session]);
+  const { delta, tableBank, totalChips, missingNames, invalidNames } = summary;
+  const canSubmitFinalCounts = host.isHost && delta === 0 && !isSaving;
+  const correctionAllowed = delta !== null && delta !== 0 && tableBank > 0 && Math.abs(delta) / tableBank <= MAX_CORRECTION_SHARE;
+  const showDeltaBar = loadState === "ready" && Boolean(session) && host.isHost && delta !== null && !isKeyboardOpen;
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.visualViewport) return;
@@ -333,148 +183,148 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
     return () => viewport.removeEventListener("resize", handleResize);
   }, []);
 
-  function updatePlayerField(
-    playerId: string,
-    field: "buyIns" | "finalChips",
-    value: string,
-  ) {
-    setPlayers((currentPlayers) =>
-      currentPlayers.map((player) =>
-        player.id === playerId ? { ...player, [field]: value } : player,
-      ),
-    );
-    setFieldErrors((currentErrors) => ({
-      ...currentErrors,
-      [playerId]: {
-        ...currentErrors[playerId],
-        [field]: undefined,
-      },
-    }));
+  function updateChips(playerId: string, raw: string) {
+    // Keep exactly what was typed; validation flags it rather than rewriting it.
+    setChipEntries((current) => ({ ...current, [playerId]: raw }));
+    if (saveState.status === "error") setSaveState({ status: "idle" });
   }
 
-  function validatePlayers() {
-    const nextErrors: Record<string, FieldErrors> = {};
+  async function adjustBuyIn(row: CountRow, buyDelta: 1 | -1) {
+    if (!supabase || pendingRef.current || !host.isHost || isSaving) return;
+    if (buyDelta < 0 && row.buyIns <= 1) return;
 
-    players.forEach((player) => {
-      const buyIns = Number(player.buyIns);
-      const finalChips = Number(player.finalChips);
-      const playerErrors: FieldErrors = {};
+    pendingRef.current = true;
+    setPendingBuyIn(row.id);
+    setBuyInError(null);
 
-      if (!Number.isInteger(buyIns) || buyIns < 1) {
-        playerErrors.buyIns = "buy-ins can't be zero.";
-      }
-
-      if (player.finalChips.trim() === "") {
-        playerErrors.finalChips = "needs a chip value.";
-      } else if (!Number.isInteger(finalChips) || finalChips < 0) {
-        playerErrors.finalChips = "chips can't be negative.";
-      }
-
-      if (Object.keys(playerErrors).length > 0) {
-        nextErrors[player.id] = playerErrors;
-      }
-    });
-
-    setFieldErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  }
-
-  function handleDivideEqually() {
-    if (delta === null || delta === 0) return;
-    const n = players.length;
-    if (n === 0) return;
-    const absAdj = Math.abs(delta);
-    const sign = delta > 0 ? -1 : 1;
-    const perPlayer = Math.floor(absAdj / n);
-    const remainder = absAdj - perPlayer * n;
-    setPlayers((currentPlayers) =>
-      currentPlayers.map((player, index) => {
-        const adj = (index === 0 ? perPlayer + remainder : perPlayer) * sign;
-        return {
-          ...player,
-          finalChips: String(Math.max(0, Number(player.finalChips) + adj)),
-        };
-      }),
-    );
-  }
-
-  async function adjustBuyIn(player: PlayerForm, buyDelta: number) {
-    if (!supabase || pendingBuyInPlayerId || !isHost) return;
-    const currentCount = Number(player.buyIns);
-    if (buyDelta < 0 && currentCount <= 1) return;
-
-    setPendingBuyInPlayerId(player.id);
-    setSubmitError("");
-
-    const storedPin = getStoredPin(sessionId);
     const { data, error } = await supabase
-      .rpc("adjust_player_buy_in", {
-        player_id: player.id,
-        p_delta: buyDelta,
-        p_pin: storedPin,
-      })
-      .single<Player>();
+      .rpc("adjust_player_buy_in", { player_id: row.id, p_delta: buyDelta, p_pin: host.pin })
+      .single<LivePlayer>();
+
+    pendingRef.current = false;
+    setPendingBuyIn(null);
 
     if (error || !data) {
-      setSubmitError("couldn't update buy-in. please try again.");
-      setPendingBuyInPlayerId(null);
+      if (isInvalidPinError(error)) host.revoke();
+      else setBuyInError({ playerId: row.id, message: "Didn't save. Try again." });
+      void live.refresh();
       return;
     }
+    live.applyPlayer(data);
+    live.notifyPeers();
+    setAnnouncement(`${data.name}: ${plural(data.total_buy_ins, "buy-in")}.`);
+  }
 
-    setPlayers((current) =>
-      current.map((p) =>
-        p.id === data.id ? { ...p, buyIns: String(data.total_buy_ins) } : p,
-      ),
-    );
-    setPendingBuyInPlayerId(null);
+  function openCorrection() {
+    setCorrection(planEqualCorrection(rows, tableBank));
+  }
+
+  function applyCorrection() {
+    if (!correction?.ok) return;
+    setChipEntries((current) => {
+      const next = { ...current };
+      for (const a of correction.adjustments) next[a.id] = String(a.to);
+      return next;
+    });
+    setCorrection(null);
+    setAnnouncement("Counts adjusted. The total now matches the table bank.");
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!supabase || isSaving || !session) return;
 
-    if (!supabase || isSaving) return;
+    setShowErrors(true);
+    if (summary.delta === null) {
+      const firstMissing = rows.find((r) => parseChipValue(r.finalChips) === null);
+      if (firstMissing) document.getElementById(`final-chips-${firstMissing.id}`)?.focus();
+      return;
+    }
+    if (summary.delta !== 0) return;
 
-    setSubmitError("");
+    const counts: FinalCount[] = rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      buyIns: r.buyIns,
+      finalChips: parseChipValue(r.finalChips) as number,
+    }));
 
-    if (!validatePlayers()) return;
-    if (delta !== 0) {
-      setSubmitError("chip counts don't match.");
+    setSaveState({ status: "saving" });
+    const result = await finaliseCounts(counts, createFinaliseApi(sessionId, host.pin));
+
+    if (result.ok) {
+      live.notifyPeers();
+      setAnnouncement("Saved. Opening the summary.");
+      router.push(`/session/${sessionId}/summary`);
       return;
     }
 
-    setIsSaving(true);
-
-    const storedPin = getStoredPin(sessionId);
-
-    for (const player of players) {
-      const { error } = await supabase.rpc("update_player_with_pin", {
-        p_player_id: player.id,
-        p_session_id: sessionId,
-        p_pin: storedPin,
-        p_total_buy_ins: Number(player.buyIns),
-        p_final_chips: Number(player.finalChips),
-      });
-
-      if (error) {
-        setSubmitError("couldn't save the chip counts.");
-        setIsSaving(false);
-        return;
-      }
-    }
-
-    const { error: sessionError } = await supabase.rpc("end_session_with_pin", {
-      p_session_id: sessionId,
-      p_pin: storedPin,
-    });
-
-    if (sessionError) {
-      setSubmitError("couldn't end the session.");
-      setIsSaving(false);
-      return;
-    }
-
-    router.push(`/session/${sessionId}/summary`);
+    const failure = describeFailure(result, counts);
+    // The visible role="alert" announces the failure; don't repeat it in the live region.
+    setSaveState({ status: "error", ...failure });
+    if (result.invalidPin) host.revoke();
+    if (result.latest || result.stage === "conflict" || result.stage === "unbalanced") void live.refresh();
   }
+
+  const backHref = isEditing ? `/session/${sessionId}/summary` : `/session/${sessionId}`;
+
+  /* ─── Render ──────────────────────────────────────────────────────────── */
+
+  const gate =
+    loadState === "loading" || (loadState === "ready" && host.isChecking) ? (
+      <PageMessage busy eyebrow="loading" headline="counting the table." />
+    ) : loadState === "missing" ? (
+      <PageMessage
+        eyebrow="not found"
+        headline="no table here."
+        body="Check the link with your host and try again."
+        action={
+          <Link href="/" className="btn-ghost-felt" style={{ minHeight: 44 }}>
+            go home.
+          </Link>
+        }
+      />
+    ) : loadState === "error" ? (
+      <PageMessage
+        eyebrow="can't connect"
+        headline="couldn't load this one."
+        body="Pokerbook couldn't reach the table. Check your connection and try again."
+        action={
+          <button type="button" onClick={() => void live.refresh()} className="btn-ghost-felt" style={{ minHeight: 44 }}>
+            try again.
+          </button>
+        }
+      />
+    ) : host.access.mode === "viewer" ? (
+      <PageMessage
+        eyebrow="view only"
+        headline="host PIN needed."
+        body={
+          <>
+            Only the host can enter final counts. {viewOnlyMessage(host.access)}
+          </>
+        }
+        action={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowPinDialog(true)}
+              style={{ ...monoButton, border: "1px solid var(--terra)", color: "var(--terra)" }}
+              className="hover:bg-[var(--terra)] hover:text-[var(--bg)]"
+            >
+              unlock to edit.
+            </button>
+            <Link
+              href={backHref}
+              style={{ ...monoButton, border: "1px solid var(--rule-strong)", color: "var(--ink-soft)", textDecoration: "none" }}
+              className="hover:border-[var(--ink)] hover:text-[var(--ink)]"
+            >
+              back to the table.
+            </Link>
+          </>
+        }
+      />
+    ) : null;
 
   return (
     <>
@@ -488,6 +338,111 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
         }}
       >
         <div className="felt-motif" />
+        <p className="sr-only" role="status" aria-live="polite">
+          {announcement}
+        </p>
+
+        <PinDialog
+          open={showPinDialog}
+          onClose={() => setShowPinDialog(false)}
+          onUnlock={async (pin) => {
+            const result = await host.unlock(pin);
+            if (result === "ok") {
+              setShowPinDialog(false);
+              if (saveState.status === "error") setSaveState({ status: "idle" });
+            }
+            return result;
+          }}
+        />
+
+        <Dialog
+          open={correction !== null}
+          onClose={() => setCorrection(null)}
+          eyebrow="even split"
+          title={
+            correction?.ok
+              ? `spread the ${formatCurrency(Math.abs(correction.delta))} ${correction.delta > 0 ? "overage" : "shortfall"}?`
+              : "can't split this evenly."
+          }
+          description={
+            correction?.ok ? (
+              <>
+                This {correction.delta > 0 ? "takes" : "adds"} the same amount{" "}
+                {correction.delta > 0 ? "from" : "to"} every player&apos;s final chips so the total matches the{" "}
+                {formatCurrency(tableBank)} bank. Only use it if you can&apos;t find the miscount.
+              </>
+            ) : correction && !correction.ok && correction.reason === "negative" ? (
+              <>
+                Splitting it would put {listNames(correction.blockedNames)} below ₹0. Recount and correct the chips by
+                hand.
+              </>
+            ) : (
+              <>Recount the chips and correct them by hand.</>
+            )
+          }
+          maxWidth={420}
+        >
+          {correction?.ok ? (
+            <ul style={{ marginTop: 14, listStyle: "none", padding: 0, display: "grid", gap: 6 }}>
+              {correction.adjustments.map((a) => (
+                <li
+                  key={a.id}
+                  className="tnum"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    borderBottom: "1px solid var(--rule)",
+                    paddingBottom: 6,
+                    fontSize: 14,
+                  }}
+                >
+                  <span style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 17, overflowWrap: "anywhere", minWidth: 0 }}>
+                    {a.name}
+                  </span>
+                  <span style={{ fontFamily: MONO, fontSize: 12, color: "var(--ink-soft)", flexShrink: 0 }}>
+                    {formatCurrency(a.from)} → <span style={{ color: "var(--ink)" }}>{formatCurrency(a.to)}</span>{" "}
+                    <span style={{ color: a.change < 0 ? "var(--neg)" : "var(--pos)" }}>
+                      ({a.change > 0 ? "+" : "−"}
+                      {formatCurrency(Math.abs(a.change))})
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <DialogActions>
+            {correction?.ok ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setCorrection(null)}
+                  style={{ ...monoButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
+                  className="hover:border-[var(--terra)] hover:text-[var(--ink)]"
+                >
+                  cancel.
+                </button>
+                <button
+                  type="button"
+                  onClick={applyCorrection}
+                  style={{ ...monoButton, flex: 1, border: "1px solid var(--ink)", background: "var(--ink)", color: "var(--bg)" }}
+                  className="hover:bg-[var(--terra)] hover:border-[var(--terra)]"
+                >
+                  apply split.
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCorrection(null)}
+                style={{ ...monoButton, flex: 1, border: "1px solid var(--rule-strong)", color: "var(--ink)" }}
+                className="hover:border-[var(--ink)]"
+              >
+                ok, i&apos;ll recount.
+              </button>
+            )}
+          </DialogActions>
+        </Dialog>
 
         <div
           style={{
@@ -497,7 +452,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
             boxSizing: "border-box",
             maxWidth: 1000,
             margin: "0 auto",
-            padding: "0 20px 80px",
+            padding: "0 16px 64px",
           }}
           className="sm:px-10"
         >
@@ -505,13 +460,13 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
             right={
               <span
                 style={{
-                  fontFamily:
-                    "var(--font-jetbrains-mono), ui-monospace, monospace",
+                  fontFamily: MONO,
                   fontSize: 11,
                   fontWeight: 500,
                   letterSpacing: "0.16em",
                   textTransform: "uppercase",
                   color: "var(--terra)",
+                  whiteSpace: "nowrap",
                 }}
               >
                 {isEditing ? "edit values" : "end session"}
@@ -519,53 +474,26 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
             }
           />
 
-          {loadingState === "loading" ? (
-            <EndSessionMessage eyebrow="loading" headline="counting the table." />
-          ) : null}
+          {gate}
 
-          {loadingState === "missing" ? (
-            <EndSessionMessage
-              eyebrow="not found"
-              headline="no table here."
-              body="Check the link and try again."
-            />
-          ) : null}
-
-          {loadingState === "error" ? (
-            <EndSessionMessage
-              eyebrow="blocked"
-              headline="couldn't load this one."
-              body={submitError || "Try refreshing the page."}
-            />
-          ) : null}
-
-          {loadingState === "ready" && session ? (
-            <form
-              id="end-session-form"
-              noValidate
-              onSubmit={handleSubmit}
-              style={{ paddingTop: 32 }}
-            >
+          {!gate && session ? (
+            <form id="end-session-form" noValidate onSubmit={handleSubmit} style={{ paddingTop: 24 }}>
               {/* ── Page header ── */}
               <header
-                style={{
-                  display: "grid",
-                  gap: 24,
-                  borderBottom: "1px solid var(--rule)",
-                  paddingBottom: 32,
-                }}
-                className="lg:grid-cols-[1fr_auto] lg:items-end"
+                style={{ display: "grid", gap: 20, borderBottom: "1px solid var(--rule)", paddingBottom: 24 }}
+                className="lg:grid-cols-[1fr_auto] lg:items-end lg:gap-6 lg:pb-8"
               >
                 <div>
                   <Eyebrow>
-                    ♦ {isEditing ? "edit values" : "final count"}
+                    <span aria-hidden="true">♦ </span>
+                    {isEditing ? "edit values" : "final count"}
                   </Eyebrow>
-                  <h1 style={{ marginTop: 14 }}>
+                  <h1 style={{ marginTop: 12 }}>
                     <span
                       style={{
                         display: "block",
-                        fontFamily: "var(--font-instrument-serif), serif",
-                        fontSize: "clamp(40px, 8vw, 80px)",
+                        fontFamily: SERIF,
+                        fontSize: "clamp(38px, 9vw, 80px)",
                         fontWeight: 400,
                         lineHeight: 0.95,
                         letterSpacing: "-0.02em",
@@ -577,9 +505,9 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                     <span
                       style={{
                         display: "block",
-                        fontFamily: "var(--font-instrument-serif), serif",
+                        fontFamily: SERIF,
                         fontStyle: "italic",
-                        fontSize: "clamp(40px, 8vw, 80px)",
+                        fontSize: "clamp(38px, 9vw, 80px)",
                         fontWeight: 400,
                         lineHeight: 0.95,
                         letterSpacing: "-0.015em",
@@ -590,209 +518,133 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                       count.
                     </span>
                   </h1>
-                  <p
-                    style={{
-                      marginTop: 18,
-                      fontSize: 14,
-                      lineHeight: 1.55,
-                      color: "var(--ink-soft)",
-                      maxWidth: 480,
-                    }}
-                  >
-                    Adjust buy-ins if the table memory was off. Then enter final
-                    chips, in rupees.
+                  <p style={{ marginTop: 14, fontSize: 14, lineHeight: 1.55, color: "var(--ink-soft)", maxWidth: 480 }}>
+                    Fix buy-ins if the table memory was off, then enter everyone&apos;s final chips in rupees.
                   </p>
                 </div>
 
-                {/* Stat cards */}
                 <motion.div
                   variants={containerVariants(0.07, 0.2)}
                   initial="hidden"
                   animate="show"
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                    gap: 10,
-                  }}
+                  style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}
                   className="lg:min-w-[440px]"
                 >
-                  <Stat
-                    label="buy-in"
-                    value={formatCurrency(session.buy_in_amount)}
-                  />
-                  <Stat label="buy-ins" value={String(totalBuyIns)} />
-                  <Stat label="table bank" value={formatCurrency(tableBank)} />
+                  <StatCard label="buy-in" value={formatCurrency(session.buy_in_amount)} />
+                  <StatCard label="buy-ins" value={String(summary.totalBuyIns)} />
+                  <StatCard label="table bank" value={formatCurrency(tableBank)} />
                 </motion.div>
               </header>
 
               {/* ── Player rows ── */}
               <motion.div
-                variants={containerVariants(0.06, 0.35)}
+                variants={containerVariants(0.06, 0.3)}
                 initial="hidden"
                 animate="show"
-                style={{ marginTop: 24, display: "grid", gap: 12 }}
+                style={{ marginTop: 20, display: "grid", gap: 10 }}
               >
-                {players.map((player) => {
-                  const buyIns = Number(player.buyIns);
-                  const playerInFor =
-                    Number.isInteger(buyIns) && buyIns > 0
-                      ? buyIns * session.buy_in_amount
-                      : 0;
-                  const errors = fieldErrors[player.id] || {};
-                  const canDecrement = buyIns > 1;
-                  const isAdjusting = pendingBuyInPlayerId === player.id;
-                  const anyPending = !!pendingBuyInPlayerId;
+                {rows.map((row) => {
+                  const canDecrement = row.buyIns > 1;
+                  const isAdjusting = pendingBuyIn === row.id;
+                  const anyPending = pendingBuyIn !== null || isSaving;
+                  const chipInput = classifyChipInput(row.finalChips);
+                  // Malformed text is flagged as soon as it's typed; a blank only after a save attempt.
+                  const chipError =
+                    chipInput.status === "invalid"
+                      ? chipInput.reason === "too-large"
+                        ? `too large — max ${formatCurrency(MAX_CHIP_VALUE)}.`
+                        : "whole rupees only — digits, no signs or decimals."
+                      : chipInput.status === "blank" && showErrors
+                        ? "needs a count (₹0 is fine)."
+                        : null;
+                  const chipsInvalid = chipError !== null;
+                  const chipErrorId = `final-chips-error-${row.id}`;
+                  const rowBuyInError = buyInError?.playerId === row.id ? buyInError.message : null;
 
                   return (
                     <motion.article
-                      key={player.id}
+                      key={row.id}
                       variants={rowVariants}
+                      aria-label={row.name}
                       style={{
                         minWidth: 0,
-                        border: "1px solid var(--rule)",
+                        border: `1px solid ${chipsInvalid ? "var(--terra)" : "var(--rule)"}`,
                         background: "var(--bg-card)",
-                        padding: 20,
+                        padding: 16,
                       }}
+                      className="sm:p-5"
                     >
-                      {/* On desktop: flex row (name left, controls right).
-                          On mobile: flex col (name row, then controls row). */}
-                      <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
-
+                      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
                         {/* Name + in-for */}
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          {/* Mobile: flex row (name | in-for). Desktop: block stack. */}
                           <div className="flex min-w-0 items-baseline justify-between gap-3 lg:block">
                             <p
                               style={{
-                                fontFamily:
-                                  "var(--font-instrument-serif), serif",
+                                fontFamily: SERIF,
                                 fontStyle: "italic",
                                 fontSize: 24,
                                 fontWeight: 400,
                                 letterSpacing: "-0.01em",
                                 lineHeight: 1.1,
                                 color: "var(--ink)",
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
+                                overflowWrap: "anywhere",
                                 flex: 1,
                                 minWidth: 0,
                               }}
                             >
-                              {player.name}
+                              {row.name}
                             </p>
-                            <div
-                              style={{
-                                overflow: "hidden",
-                                position: "relative",
-                                minWidth: 0,
-                              }}
-                              className="lg:mt-1 lg:shrink-0"
-                            >
-                              <AnimatePresence mode="popLayout" initial={false}>
-                                <motion.p
-                                  key={playerInFor}
-                                  initial={{ opacity: 0, y: -6 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  exit={{ opacity: 0, y: 6 }}
-                                  transition={{ duration: 0.2, ease }}
-                                  style={{
-                                    fontFamily:
-                                      "var(--font-jetbrains-mono), ui-monospace, monospace",
-                                    fontSize: 10,
-                                    fontWeight: 500,
-                                    letterSpacing: "0.16em",
-                                    textTransform: "uppercase",
-                                    color: "var(--ink-mute)",
-                                  }}
-                                >
-                                  in for {formatCurrency(playerInFor)}
-                                </motion.p>
-                              </AnimatePresence>
-                            </div>
+                            <p className="tnum lg:mt-1" style={{ ...monoLabel, flexShrink: 0, whiteSpace: "nowrap" }}>
+                              in for {formatCurrency(row.buyIns * session.buy_in_amount)}
+                            </p>
                           </div>
                         </div>
 
-                        {/* Controls: BUY-INS + FINAL CHIPS — 1fr/1fr, constrained on desktop */}
+                        {/* Controls: BUY-INS + FINAL CHIPS */}
                         <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                            gap: 10,
-                            minWidth: 0,
-                          }}
-                          className="lg:w-[320px] lg:flex-shrink-0"
+                          style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, minWidth: 0 }}
+                          className="lg:w-[340px] lg:flex-shrink-0"
                         >
-                          {/* BUY-INS stepper */}
-                          <div>
-                            <p
-                              style={{
-                                fontFamily:
-                                  "var(--font-jetbrains-mono), ui-monospace, monospace",
-                                fontSize: 10,
-                                fontWeight: 500,
-                                letterSpacing: "0.16em",
-                                textTransform: "uppercase",
-                                color: "var(--ink-mute)",
-                              }}
-                            >
+                          {/* BUY-INS stepper: [-][N][+] */}
+                          <div role="group" aria-label={`Buy-ins for ${row.name}`}>
+                            <p style={monoLabel} aria-hidden="true">
                               buy-ins
                             </p>
-
-                            {/* Unified three-cell stepper: [-][N][+] */}
                             <div
                               style={{
                                 display: "flex",
                                 alignItems: "stretch",
-                                height: 40,
+                                height: 44,
                                 marginTop: 6,
                                 border: "1px solid var(--rule-strong)",
                                 background: "var(--bg-elev)",
                               }}
                             >
-                              {/* Minus — host only */}
-                              {isHost ? (
-                                <motion.button
-                                  type="button"
-                                  onClick={() => adjustBuyIn(player, -1)}
-                                  disabled={!canDecrement || anyPending}
-                                  aria-label={`decrease buy-ins for ${player.name}`}
-                                  whileTap={
-                                    canDecrement && !anyPending
-                                      ? { scale: 0.92 }
-                                      : undefined
-                                  }
-                                  style={{
-                                    width: 36,
-                                    flexShrink: 0,
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    borderRight:
-                                      "1px solid var(--rule-strong)",
-                                    background: "var(--bg-card)",
-                                    color: !canDecrement
-                                      ? "var(--ink-mute)"
-                                      : "var(--ink-soft)",
-                                    fontSize: 16,
-                                    cursor:
-                                      !canDecrement || anyPending
-                                        ? "not-allowed"
-                                        : "pointer",
-                                    opacity: !canDecrement
-                                      ? 0.35
-                                      : anyPending && !isAdjusting
-                                        ? 0.5
-                                        : 1,
-                                    transition:
-                                      "opacity 0.15s ease, color 0.15s ease",
-                                  }}
-                                >
-                                  −
-                                </motion.button>
-                              ) : null}
+                              <button
+                                type="button"
+                                onClick={() => void adjustBuyIn(row, -1)}
+                                disabled={!canDecrement || anyPending}
+                                aria-label={`Decrease buy-ins for ${row.name}`}
+                                title={canDecrement ? undefined : "Minimum is one buy-in"}
+                                style={{
+                                  width: 40,
+                                  flexShrink: 0,
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  borderRight: "1px solid var(--rule-strong)",
+                                  background: "var(--bg-card)",
+                                  color: canDecrement ? "var(--ink-soft)" : "var(--ink-mute)",
+                                  fontSize: 18,
+                                  cursor: !canDecrement || anyPending ? "not-allowed" : "pointer",
+                                  opacity: !canDecrement ? 0.35 : anyPending && !isAdjusting ? 0.5 : 1,
+                                  transition: "opacity 0.15s ease, color 0.15s ease",
+                                }}
+                                className="enabled:hover:text-[var(--terra)]"
+                              >
+                                <span aria-hidden="true">−</span>
+                              </button>
 
-                              {/* Count */}
                               <div
                                 style={{
                                   flex: 1,
@@ -802,104 +654,73 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                                   overflow: "hidden",
                                   position: "relative",
                                 }}
+                                className={isAdjusting ? "is-pending" : undefined}
                               >
-                                <AnimatePresence
-                                  mode="popLayout"
-                                  initial={false}
-                                >
+                                <AnimatePresence mode="popLayout" initial={false}>
                                   <motion.span
-                                    key={player.buyIns}
+                                    key={row.buyIns}
                                     initial={{ opacity: 0, y: -8 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: 8 }}
                                     transition={{ duration: 0.2, ease }}
+                                    className="tnum"
                                     style={{
                                       display: "block",
-                                      fontFamily:
-                                        "var(--font-jetbrains-mono), ui-monospace, monospace",
+                                      fontFamily: MONO,
                                       fontSize: 16,
                                       fontWeight: 500,
                                       lineHeight: 1,
                                       color: "var(--ink)",
-                                      fontVariantNumeric: "tabular-nums",
                                     }}
                                   >
-                                    {player.buyIns}
+                                    {row.buyIns}
                                   </motion.span>
                                 </AnimatePresence>
                               </div>
 
-                              {/* Plus — host only */}
-                              {isHost ? (
-                                <motion.button
-                                  type="button"
-                                  onClick={() => adjustBuyIn(player, 1)}
-                                  disabled={anyPending}
-                                  aria-label={`increase buy-ins for ${player.name}`}
-                                  whileTap={
-                                    !anyPending ? { scale: 0.92 } : undefined
-                                  }
-                                  style={{
-                                    width: 36,
-                                    flexShrink: 0,
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    borderLeft:
-                                      "1px solid var(--rule-strong)",
-                                    background: "var(--bg-card)",
-                                    color: "var(--ink-soft)",
-                                    fontSize: 16,
-                                    cursor: anyPending
-                                      ? "not-allowed"
-                                      : "pointer",
-                                    opacity:
-                                      anyPending && !isAdjusting ? 0.5 : 1,
-                                    transition:
-                                      "opacity 0.15s ease, color 0.15s ease",
-                                  }}
-                                  className="enabled:hover:text-[var(--terra)]"
-                                >
-                                  +
-                                </motion.button>
-                              ) : null}
-                            </div>
-
-                            {errors.buyIns ? (
-                              <p
+                              <button
+                                type="button"
+                                onClick={() => void adjustBuyIn(row, 1)}
+                                disabled={anyPending}
+                                aria-label={`Increase buy-ins for ${row.name}`}
                                 style={{
-                                  marginTop: 6,
-                                  fontSize: 12,
-                                  color: "var(--terra)",
+                                  width: 40,
+                                  flexShrink: 0,
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  borderLeft: "1px solid var(--rule-strong)",
+                                  background: "var(--bg-card)",
+                                  color: "var(--ink-soft)",
+                                  fontSize: 18,
+                                  cursor: anyPending ? "not-allowed" : "pointer",
+                                  opacity: anyPending && !isAdjusting ? 0.5 : 1,
+                                  transition: "opacity 0.15s ease, color 0.15s ease",
                                 }}
+                                className="enabled:hover:text-[var(--terra)]"
                               >
-                                {errors.buyIns}
+                                <span aria-hidden="true">+</span>
+                              </button>
+                            </div>
+                            {rowBuyInError ? (
+                              <p role="alert" style={{ marginTop: 6, fontSize: 12, color: "var(--terra)" }}>
+                                {rowBuyInError}
                               </p>
                             ) : null}
                           </div>
 
                           {/* Final chips input */}
                           <div>
-                            <p
-                              style={{
-                                fontFamily:
-                                  "var(--font-jetbrains-mono), ui-monospace, monospace",
-                                fontSize: 10,
-                                fontWeight: 500,
-                                letterSpacing: "0.16em",
-                                textTransform: "uppercase",
-                                color: "var(--ink-mute)",
-                              }}
-                            >
+                            <label htmlFor={`final-chips-${row.id}`} style={monoLabel}>
                               final chips
-                            </p>
+                            </label>
                             <div
                               style={{
                                 marginTop: 6,
                                 display: "flex",
-                                height: 40,
+                                height: 44,
                                 alignItems: "center",
-                                border: "1px solid var(--rule)",
+                                border: `1px solid ${chipsInvalid ? "var(--terra)" : "var(--rule)"}`,
                                 background: "var(--bg-elev)",
                                 padding: "0 10px",
                                 transition: "border-color 0.15s ease",
@@ -907,53 +728,40 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                               className="focus-within:border-[var(--terra)]"
                             >
                               <span
-                                style={{
-                                  fontFamily:
-                                    "var(--font-jetbrains-mono), ui-monospace, monospace",
-                                  fontSize: 13,
-                                  color: "var(--ink-mute)",
-                                  marginRight: 6,
-                                  flexShrink: 0,
-                                }}
+                                aria-hidden="true"
+                                style={{ fontFamily: MONO, fontSize: 13, color: "var(--ink-mute)", marginRight: 6, flexShrink: 0 }}
                               >
                                 ₹
                               </span>
                               <input
-                                id={`final-chips-${player.id}`}
+                                id={`final-chips-${row.id}`}
+                                type="text"
                                 inputMode="numeric"
-                                min="0"
-                                step="1"
-                                type="number"
-                                value={player.finalChips}
-                                onChange={(event) =>
-                                  updatePlayerField(
-                                    player.id,
-                                    "finalChips",
-                                    event.target.value,
-                                  )
-                                }
+                                pattern="[0-9]*"
+                                autoComplete="off"
+                                enterKeyHint="next"
+                                value={row.finalChips}
+                                disabled={isSaving}
+                                aria-invalid={chipsInvalid || undefined}
+                                aria-describedby={chipsInvalid ? chipErrorId : undefined}
+                                onChange={(event) => updateChips(row.id, event.target.value)}
                                 placeholder="0"
+                                className="tnum placeholder:text-[var(--ink-mute)]/50"
                                 style={{
                                   flex: 1,
                                   minWidth: 0,
+                                  height: "100%",
                                   background: "transparent",
                                   border: "none",
                                   outline: "none",
                                   fontSize: 16,
                                   color: "var(--ink)",
                                 }}
-                                className="no-spin placeholder:text-[var(--ink-mute)]/50"
                               />
                             </div>
-                            {errors.finalChips ? (
-                              <p
-                                style={{
-                                  marginTop: 6,
-                                  fontSize: 12,
-                                  color: "var(--terra)",
-                                }}
-                              >
-                                {errors.finalChips}
+                            {chipsInvalid ? (
+                              <p id={chipErrorId} style={{ marginTop: 6, fontSize: 12, color: "var(--terra)" }}>
+                                {chipError}
                               </p>
                             ) : null}
                           </div>
@@ -964,99 +772,90 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                 })}
               </motion.div>
 
-              {submitError ? (
-                <p
-                  style={{
-                    marginTop: 20,
-                    border: "1px solid var(--terra)",
-                    background: "var(--bg-card)",
-                    padding: 12,
-                    fontSize: 13,
-                    color: "var(--terra)",
-                  }}
-                >
-                  {submitError}
-                </p>
+              {saveState.status === "error" ? (
+                <div role="alert" style={{ ...alertBox, marginTop: 20 }}>
+                  {saveState.message}
+                  {host.access.mode === "viewer" ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowPinDialog(true)}
+                      style={{ ...monoButton, marginTop: 10, border: "1px solid var(--terra)", color: "var(--terra)" }}
+                    >
+                      unlock again.
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
 
-              <div
-                style={{
-                  marginTop: 32,
-                  borderTop: "1px solid var(--rule)",
-                  paddingTop: 24,
-                }}
-              >
-                <motion.button
+              <div style={{ marginTop: 28, borderTop: "1px solid var(--rule)", paddingTop: 20 }}>
+                <button
                   type="submit"
-                  disabled={!canSubmitFinalCounts || isSaving}
-                  whileTap={
-                    canSubmitFinalCounts && !isSaving ? { scale: 0.97 } : undefined
-                  }
+                  disabled={!canSubmitFinalCounts}
+                  aria-describedby="final-count-status"
                   style={{
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     width: "100%",
-                    height: 40,
+                    minHeight: 48,
                     border: "1px solid var(--ink)",
                     background: "var(--ink)",
-                    padding: "0 20px",
-                    fontFamily:
-                      "var(--font-jetbrains-mono), ui-monospace, monospace",
-                    fontSize: 11,
+                    padding: "0 24px",
+                    fontFamily: MONO,
+                    fontSize: 12,
                     fontWeight: 500,
                     letterSpacing: "0.12em",
                     textTransform: "uppercase",
                     color: "var(--bg)",
-                    cursor:
-                      canSubmitFinalCounts && !isSaving ? "pointer" : "not-allowed",
-                    opacity: canSubmitFinalCounts && !isSaving ? 1 : 0.42,
-                    transition:
-                      "background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease",
+                    cursor: canSubmitFinalCounts ? "pointer" : "not-allowed",
+                    opacity: canSubmitFinalCounts ? 1 : 0.42,
+                    transition: "background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease",
                   }}
-                  className="sm:w-auto sm:px-6 enabled:hover:bg-[var(--terra)] enabled:hover:border-[var(--terra)]"
+                  className="sm:w-auto enabled:hover:bg-[var(--terra)] enabled:hover:border-[var(--terra)]"
                 >
-                  {isSaving
-                    ? "saving..."
-                    : isEditing
-                      ? "save changes."
-                      : "calculate p&l."}
-                </motion.button>
-                {!canSubmitFinalCounts ? (
-                  <p
-                    style={{
-                      marginTop: 10,
-                      fontFamily:
-                        "var(--font-jetbrains-mono), ui-monospace, monospace",
-                      fontSize: 11,
-                      letterSpacing: "0.12em",
-                      textTransform: "uppercase",
-                      color: "var(--ink-mute)",
-                    }}
-                  >
-                    {!allChipsFilled
-                      ? missingChipCounts > 0
-                        ? `${missingChipCounts} chip count${missingChipCounts === 1 ? "" : "s"} left.`
-                        : "fix final chip values."
-                      : "chip counts don't match."}
-                  </p>
-                ) : null}
+                  {saveState.status === "saving"
+                    ? "saving…"
+                    : saveState.status === "error"
+                      ? "try again."
+                      : isEditing
+                        ? "save changes."
+                        : "save & end session."}
+                </button>
+                <p
+                  id="final-count-status"
+                  aria-live="polite"
+                  style={{
+                    marginTop: 10,
+                    fontFamily: MONO,
+                    fontSize: 11,
+                    letterSpacing: "0.12em",
+                    textTransform: "uppercase",
+                    lineHeight: 1.6,
+                    color: delta === 0 ? "var(--pos)" : "var(--ink-mute)",
+                  }}
+                >
+                  {invalidNames.length > 0
+                    ? `fix the final chips for ${listNames(invalidNames)}.`
+                    : missingNames.length > 0
+                      ? `${plural(missingNames.length, "chip count")} left: ${listNames(missingNames)}.`
+                      : delta === null
+                        ? "fix the final chip values."
+                      : delta === 0
+                        ? "✓ chip counts match the bank."
+                        : `${delta > 0 ? "over" : "short"} by ${formatCurrency(Math.abs(delta))} · ${formatCurrency(totalChips ?? 0)} counted / ${formatCurrency(tableBank)} bank.`}
+                </p>
               </div>
 
               {/* Spacer so the last input isn't hidden behind the sticky bar */}
-              <div
-                aria-hidden="true"
-                style={{ height: showDeltaBar ? 144 : 40 }}
-                className={showDeltaBar ? "lg:h-20" : "lg:h-10"}
-              />
+              <div aria-hidden="true" style={{ height: showDeltaBar ? 150 : 40 }} className={showDeltaBar ? "lg:h-24" : "lg:h-10"} />
             </form>
           ) : null}
         </div>
       </main>
 
-      {/* Sticky delta bar — fixed to bottom, outside <main> to avoid overflow clipping.
-          Hidden while any input is focused so the mobile keyboard doesn't push it into the content. */}
-      {showDeltaBar ? (
+      {/* Sticky action bar — fixed to bottom, outside <main> to avoid overflow clipping.
+          Hidden while the mobile keyboard is open so it doesn't cover the inputs. */}
+      {showDeltaBar && delta !== null ? (
         <div
           style={{
             position: "fixed",
@@ -1070,114 +869,75 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
             paddingBottom: "env(safe-area-inset-bottom)",
           }}
         >
-          <div
-            style={{ maxWidth: 1000, margin: "0 auto", padding: "0 20px" }}
-            className="sm:px-10"
-          >
-            <div className="flex flex-col gap-3 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
+          <div style={{ maxWidth: 1000, margin: "0 auto", padding: "0 16px" }} className="sm:px-10">
+            <div className="flex flex-col gap-2.5 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
               <div className="min-w-0 flex-1 text-center lg:text-left">
-                {delta === 0 ? (
+                {saveState.status === "error" ? (
+                  <p style={{ fontSize: 13, lineHeight: 1.5, color: "var(--terra)" }}>{saveState.short} Your counts are kept.</p>
+                ) : delta === 0 ? (
                   <p
                     style={{
-                      fontFamily:
-                        "var(--font-jetbrains-mono), ui-monospace, monospace",
+                      fontFamily: MONO,
                       fontSize: 11,
                       letterSpacing: "0.16em",
                       textTransform: "uppercase",
                       color: "var(--pos)",
                     }}
                   >
-                    ✓ chip counts match
+                    ✓ chip counts match · {formatCurrency(tableBank)}
                   </p>
-                ) : tableBank > 0 && Math.abs(delta) / tableBank > 0.5 ? (
-                  <p
-                    style={{ fontSize: 13, lineHeight: 1.5, color: "var(--terra)" }}
-                  >
-                    Delta is too large to divide. Recount and edit buy-ins above.
+                ) : correctionAllowed ? (
+                  <p className="tnum" style={{ fontSize: 13, lineHeight: 1.5, color: "var(--terra)" }}>
+                    {delta > 0 ? "Over" : "Short"} by {formatCurrency(Math.abs(delta))}
+                    <span style={{ color: "var(--ink-soft)" }}>
+                      {" "}
+                      · {formatCurrency(totalChips ?? 0)} counted / {formatCurrency(tableBank)} bank
+                    </span>
                   </p>
                 ) : (
-                  <>
-                    <p
-                      style={{ fontSize: 13, lineHeight: 1.5, color: "var(--terra)" }}
-                      className="lg:hidden"
-                    >
-                      {delta > 0
-                        ? `Over by ${formatCurrency(Math.abs(delta))} (${formatCurrency(totalFinalChips)} / ${formatCurrency(tableBank)})`
-                        : `Short by ${formatCurrency(Math.abs(delta))} (${formatCurrency(totalFinalChips)} / ${formatCurrency(tableBank)})`}
-                    </p>
-                    <p
-                      style={{ fontSize: 13, lineHeight: 1.5, color: "var(--terra)" }}
-                      className="hidden lg:block"
-                    >
-                      {delta > 0
-                        ? `Chip counts are over by ${formatCurrency(Math.abs(delta))}. Players counted ${formatCurrency(totalFinalChips)} but table bank is ${formatCurrency(tableBank)}.`
-                        : `Chip counts are short by ${formatCurrency(Math.abs(delta))}. Players counted ${formatCurrency(totalFinalChips)} but table bank is ${formatCurrency(tableBank)}.`}
-                    </p>
-                  </>
+                  <p className="tnum" style={{ fontSize: 13, lineHeight: 1.5, color: "var(--terra)" }}>
+                    Off by {formatCurrency(Math.abs(delta))} — too much to split. Recount chips or check buy-ins.
+                  </p>
                 )}
               </div>
 
-              {isHost ? (
-                <div className="flex w-full items-center lg:w-auto lg:shrink-0">
-                  {delta === 0 ? (
-                    <motion.button
-                      type="submit"
-                      form="end-session-form"
-                      disabled={isSaving}
-                      whileTap={!isSaving ? { scale: 0.97 } : undefined}
-                      style={{
-                        flex: 1,
-                        height: 44,
-                        border: "1px solid var(--ink)",
-                        background: "var(--ink)",
-                        color: "var(--bg)",
-                        fontFamily:
-                          "var(--font-jetbrains-mono), ui-monospace, monospace",
-                        fontSize: 11,
-                        fontWeight: 500,
-                        letterSpacing: "0.12em",
-                        textTransform: "uppercase",
-                        cursor: isSaving ? "wait" : "pointer",
-                        opacity: isSaving ? 0.6 : 1,
-                        transition:
-                          "background 0.15s ease, border-color 0.15s ease",
-                      }}
-                      className="lg:h-10 lg:flex-none lg:px-5 enabled:hover:bg-[var(--terra)] enabled:hover:border-[var(--terra)]"
-                    >
-                      {isSaving
-                        ? "saving..."
+              <div className="flex w-full items-center lg:w-auto lg:shrink-0">
+                {delta === 0 ? (
+                  <button
+                    type="submit"
+                    form="end-session-form"
+                    disabled={isSaving}
+                    style={{
+                      ...monoButton,
+                      flex: 1,
+                      minHeight: 48,
+                      border: "1px solid var(--ink)",
+                      background: "var(--ink)",
+                      color: "var(--bg)",
+                      cursor: isSaving ? "wait" : "pointer",
+                      opacity: isSaving ? 0.6 : 1,
+                    }}
+                    className="lg:flex-none lg:px-6 enabled:hover:bg-[var(--terra)] enabled:hover:border-[var(--terra)]"
+                  >
+                    {saveState.status === "saving"
+                      ? "saving…"
+                      : saveState.status === "error"
+                        ? "try again."
                         : isEditing
                           ? "save changes."
                           : "save & end session."}
-                    </motion.button>
-                  ) : tableBank > 0 && Math.abs(delta) / tableBank <= 0.5 ? (
-                    <motion.button
-                      type="button"
-                      onClick={handleDivideEqually}
-                      whileTap={{ scale: 0.97 }}
-                      style={{
-                        flex: 1,
-                        height: 44,
-                        border: "1px solid var(--rule-strong)",
-                        background: "transparent",
-                        color: "var(--ink-soft)",
-                        fontFamily:
-                          "var(--font-jetbrains-mono), ui-monospace, monospace",
-                        fontSize: 11,
-                        fontWeight: 500,
-                        letterSpacing: "0.12em",
-                        textTransform: "uppercase",
-                        cursor: "pointer",
-                        transition:
-                          "border-color 0.15s ease, color 0.15s ease",
-                      }}
-                      className="lg:h-10 lg:flex-none lg:px-5 hover:border-[var(--terra)] hover:text-[var(--ink)]"
-                    >
-                      divide {formatCurrency(Math.abs(delta))} equally
-                    </motion.button>
-                  ) : null}
-                </div>
-              ) : null}
+                  </button>
+                ) : correctionAllowed ? (
+                  <button
+                    type="button"
+                    onClick={openCorrection}
+                    style={{ ...monoButton, flex: 1, border: "1px solid var(--rule-strong)", color: "var(--ink-soft)" }}
+                    className="lg:flex-none lg:px-5 hover:border-[var(--terra)] hover:text-[var(--ink)]"
+                  >
+                    review even split…
+                  </button>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>
