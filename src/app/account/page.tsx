@@ -80,6 +80,22 @@ export default function Account() {
 function Login() {
   const [message, setMessage] = useState("");
   const [offline, setOffline] = useState(false);
+  const [google, setGoogle] = useState(false);
+  const [opening, setOpening] = useState(false);
+  async function openGoogle() {
+    setOpening(true);
+    setMessage("");
+    try {
+      const { error } = await supabase!.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: location.origin + "/account" + location.search },
+      });
+      if (error) throw error;
+    } catch {
+      setOpening(false);
+      setMessage("Google sign-in couldn’t open. Try again or use email.");
+    }
+  }
   async function check() {
     try {
       const response = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/settings", {
@@ -87,12 +103,22 @@ function Login() {
         signal: AbortSignal.timeout(6000),
       });
       setOffline(!response.ok);
+      if (response.ok) setGoogle((await response.json()).external?.google === true);
     } catch {
       setOffline(true);
     }
   }
   useEffect(() => {
     void check();
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (params.has("error") || new URLSearchParams(location.search).has("error")) {
+      setMessage(params.get("error_code") === "otp_expired"
+        ? "This email link expired or was already used. Request a fresh link."
+        : "Sign-in didn’t finish. Please try again.");
+    }
+    const reset = () => setOpening(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
   }, []);
   if (offline)
     return (
@@ -117,7 +143,15 @@ function Login() {
     <section className="panel guestLogin">
       <small>Player account</small>
       <h2>Sign in</h2>
-      <p>Use an email link to access shared games and friends. Local entries stay on this browser.</p>
+      <p>Sign in to join clubs and track your games. Local entries stay on this browser.</p>
+      {google && (
+        <div className="googleLogin">
+          <button type="button" disabled={opening} onClick={openGoogle}>
+            {opening ? "Opening Google…" : "Continue with Google"}
+          </button>
+          <span>or use email</span>
+        </div>
+      )}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -130,7 +164,7 @@ function Login() {
           setMessage(
             error
               ? error.status === 429
-                ? "Too many requests. Wait a few minutes before retrying."
+                ? "Email limit reached. Please try again in an hour."
                 : "Couldn’t send a link. Check your email address and try again later."
               : "Check your inbox for a sign-in link.",
           );
