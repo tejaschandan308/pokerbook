@@ -123,7 +123,7 @@ if (label !== "before") {
     prepare: async (page) => {
       await fillChips(page, balancedChips);
       mock.options.failRpc.set("finalize_session_with_pin", 1);
-      await page.getByRole("button", { name: "save & end session." }).first().click();
+      await page.getByRole("button", { name: "Save & end session" }).first().click();
       await page.getByText(/Couldn't save the counts/).waitFor();
       mock.options.failRpc.clear();
     },
@@ -145,7 +145,7 @@ if (label !== "before") {
     prepare: async (page) => {
       await fillChips(page, balancedChips);
       mock.options.finalizeRpc = false;
-      await page.getByRole("button", { name: "save & end session." }).first().click();
+      await page.getByRole("button", { name: "Save & end session" }).first().click();
       await page.getByText(/can't save final counts safely/).waitFor();
       mock.options.finalizeRpc = true;
     },

@@ -3,7 +3,7 @@
 import type { ReactNode, RefObject } from "react";
 import { useEffect, useId, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MONO, SERIF } from "./styles";
+import { MONO, SANS } from "./styles";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -154,7 +154,7 @@ export function Dialog({
             <h2
               id={titleId}
               style={{
-                fontFamily: SERIF,
+                fontFamily: SANS,
                 fontSize: 26,
                 fontWeight: 400,
                 lineHeight: 1.1,

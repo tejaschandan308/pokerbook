@@ -1,3 +1,5 @@
+import MemberInvite from "./member-invite";
+import { Nav } from "@/components/desk";
 import { notFound, redirect } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
@@ -23,8 +25,17 @@ export default async function ShortSessionPage({
     .eq("short_code", shortCode)
     .maybeSingle();
 
-  if (error || !session) {
-    notFound();
+  if (error) {
+    return <main className="desk"><Nav/>
+      <div className="wrap pageBand">
+        <div><small>Table invite</small><h1>Connection interrupted</h1>
+          <p>We couldn’t reach the table. Check your connection and try again.</p></div>
+        <a className="solid" href={`/s/${shortCode}`}>Retry →</a>
+      </div>
+    </main>;
+  }
+  if (!session) {
+    return <MemberInvite code={shortCode}/>;
   }
 
   if (session.status === "ended") {

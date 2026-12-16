@@ -33,6 +33,23 @@ WITH RECURSIVE expected(sig) AS (
 ),
 fn AS (
   SELECT e.sig, to_regprocedure(e.sig) AS oid FROM expected e
+  UNION ALL
+  -- The original game-only cutover runs before the optional account schema.
+  -- Once present, check each account RPC's owner, search path and exact grants.
+  SELECT a.sig, to_regprocedure(a.sig)
+  FROM (VALUES
+    ('public.pb_can_view(uuid)', 'private.pb_clubs'),
+    ('public.pb_clubs_home()', 'private.pb_clubs'),
+    ('public.pb_club_details(uuid)', 'private.pb_clubs'),
+    ('public.pb_club_action(text,uuid,jsonb)', 'private.pb_clubs'),
+    ('public.pb_start_club_game(uuid,uuid,timestamp with time zone,text,integer,text,text,jsonb)', 'private.pb_clubs'),
+    ('public.pb_board()', 'public.pb_profiles'),
+    ('public.pb_profile_cards()', 'public.pb_profiles'),
+    ('public.pb_join_table(uuid,text,uuid)', 'private.pb_seat_requests'),
+    ('public.pb_host_seats(uuid,text,text,uuid,boolean)', 'private.pb_seat_requests')
+  ) a(sig, dependency)
+  WHERE to_regclass(a.dependency) IS NOT NULL
+    AND (a.sig <> 'public.pb_profile_cards()' OR EXISTS (SELECT FROM pg_attribute WHERE attrelid=to_regclass('public.pb_profiles') AND attname='avatar' AND NOT attisdropped))
 ),
 hfn AS (
   SELECT h.sig, to_regprocedure(h.sig) AS oid
@@ -90,8 +107,9 @@ checks AS (
                    FROM pg_proc p WHERE p.oid = fn.oid), false)
   FROM fn
   UNION ALL
-  SELECT 'EXECUTE: anon+authenticated yes, PUBLIC no: ' || fn.sig,
-         COALESCE((SELECT has_function_privilege('anon', p.oid, 'EXECUTE')
+  SELECT 'EXECUTE: expected API roles only, PUBLIC no: ' || fn.sig,
+         COALESCE((SELECT (has_function_privilege('anon', p.oid, 'EXECUTE')
+                            = (fn.sig NOT IN ('public.pb_clubs_home()', 'public.pb_club_details(uuid)', 'public.pb_club_action(text,uuid,jsonb)', 'public.pb_start_club_game(uuid,uuid,timestamp with time zone,text,integer,text,text,jsonb)', 'public.pb_board()', 'public.pb_profile_cards()', 'public.pb_join_table(uuid,text,uuid)')))
                       AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
                       AND NOT EXISTS (SELECT 1 FROM aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a WHERE a.grantee = 0)
                    FROM pg_proc p WHERE p.oid = fn.oid), false)
@@ -166,7 +184,9 @@ checks AS (
          )
   UNION ALL
   SELECT 'TABLE ACCESS: only read-only SELECT policies on sessions/players, RLS on and not forced',
-         (SELECT count(*) = 2 AND bool_and(cmd = 'SELECT' AND qual = 'true') FROM pg_policies
+         (SELECT count(*) = 2 AND bool_and(cmd = 'SELECT' AND replace(qual,'public.','') = CASE
+           WHEN to_regclass('private.pb_clubs') IS NULL THEN 'true'
+           WHEN tablename='sessions' THEN 'pb_can_view(id)' ELSE 'pb_can_view(session_id)' END) FROM pg_policies
             WHERE schemaname = 'public' AND tablename IN ('sessions', 'players'))
          AND (SELECT bool_and(relrowsecurity AND NOT relforcerowsecurity) FROM pg_class
                 WHERE oid IN ('public.sessions'::regclass, 'public.players'::regclass))

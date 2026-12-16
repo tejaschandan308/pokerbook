@@ -1,0 +1,27 @@
+.club {width:min(1100px,92%);margin:auto;padding-bottom:56px}
+.club .wordmark-link {font:700 20px var(--font-geist-sans)!important;letter-spacing:-.05em!important;text-transform:none!important}
+.club .wordmark-link:before {content:"♠";color:var(--terra);margin-right:7px;font-size:24px}
+.club a:hover {color:var(--terra)}
+.lobby {display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center;margin:clamp(24px,8vh,100px) auto}
+.club h1 {font:400 clamp(64px,8vw,106px)/.98 var(--font-instrument-serif);letter-spacing:-.035em}
+.club em {color:var(--terra)}
+.club p {color:var(--ink-soft);line-height:1.6;margin:10px 0;font-size:15px}
+.lobby>section:first-child p {font-size:18px;max-width:390px;margin:24px 0 32px}
+.club h2 {font-size:clamp(23px,3vw,32px);font-weight:550;letter-spacing:-.04em;margin-top:12px}
+.practice,.panel {background:var(--bg-elev);border:1px solid var(--rule-strong);border-radius:18px;padding:clamp(16px,3vw,36px)}
+.tabletop {background:#104939;border-radius:12px;padding:28px 6px;margin:22px 0;box-shadow:inset 0 1px 12px #002a22}
+.deal {display:flex;justify-content:center;gap:clamp(4px,.65vw,10px)}
+.deal span {background:#fffdf6;color:#102422;border-radius:6px;width:clamp(38px,5vw,60px);aspect-ratio:5/7;font:600 clamp(17px,2vw,24px)/1.1 Georgia;text-align:center;display:grid;align-content:center;box-shadow:0 3px 1px #072d24}
+.deal .ruby {color:#bc3046}
+.deal b {font-size:1.25em}
+.club input,.club select,.action {min-width:0;min-height:46px;padding:10px 12px;border-radius:9px;border:1px solid var(--rule-strong);background:var(--bg-inset);flex-grow:1}
+.action {background:var(--bg-card);cursor:pointer;font-size:14px;font-weight:550;transition:background .15s}
+.action:hover {background:#314749}
+.club .primary,.club .primary:hover {display:block;background:var(--terra);color:var(--bg);text-align:center;margin-bottom:12px;font-size:16px;padding:15px}
+.club .primary:hover {background:#bafbd9}
+.club :focus-visible {outline:2px solid var(--terra);outline-offset:2px}
+@media(max-width:800px){.lobby{display:block;max-width:520px}.practice{margin-top:40px}.action{padding:9px 6px;font-size:13px}}
+.panel {max-width:680px;margin:24px auto;overflow-wrap:anywhere}
+.panel form,.entry {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0}
+.entry {border-top:1px solid var(--rule);padding-top:12px;justify-content:space-between}
+.entry button,.panel a {color:var(--terra);cursor:pointer}

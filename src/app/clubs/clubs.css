@@ -1,0 +1,163 @@
+.clubPage {
+  overflow-wrap: anywhere;
+}
+.clubPage .pageBand,
+.clubPage fieldset > * {
+  margin: 18px 0;
+}
+.clubPage fieldset,
+.clubGrid > * {
+  min-width: 0;
+}
+.clubGrid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  align-items: start;
+  gap: 18px;
+}
+.clubBox {
+  border: 1px solid var(--rule);
+  background: white;
+  border-radius: 18px;
+  padding: clamp(18px, 3vw, 30px);
+}
+.desk .clubBox h2 {
+  font-size: 24px;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.clubBox h2 + p,
+.clubBox .clubRow + p {
+  margin-top: 10px;
+}
+.clubRow,
+.clubActions,
+.seats,
+.clubTabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.clubRow {
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+  margin-top: 14px;
+}
+.clubRow:first-child {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+.clubRow:last-child {
+  padding-bottom: 0;
+}
+.clubRow > :first-child {
+  flex: 1 1 145px;
+}
+.clubPage a:not(.solid),
+.clubRow b,
+.clubRow button:not(.solid) {
+  color: var(--terra);
+  font-weight: 600;
+  font-size: 15px;
+}
+.clubPage a:not(.solid):hover,
+.clubRow button:not(.solid):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.clubTabs {
+  gap: clamp(10px, 3vw, 36px);
+  border-bottom: 1px solid var(--rule);
+}
+.clubTabs button {
+  font-size: clamp(14px, 3vw, 16px);
+  color: var(--ink-soft);
+  padding: 10px 0;
+  border-bottom: 3px solid transparent;
+  font-weight: 600;
+}
+.clubTabs button:is(:hover, [aria-pressed="true"]) {
+  color: var(--terra);
+  border-color: currentColor;
+}
+.clubBox label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.clubBox form,
+.clubPage form.clubBox {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.clubBox form > *,
+.clubPage form > *:not(label) {
+  grid-column: 1/-1;
+}
+.clubBox input:not([type="checkbox"]),
+.clubBox select,
+.seats label {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #bdcec5;
+  border-radius: 9px;
+  padding: 12px;
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 400;
+  background: var(--bg-inset);
+  color: var(--ink);
+}
+.seats label {
+  width: auto;
+  cursor: pointer;
+  accent-color: var(--terra);
+}
+.seats label:has(:checked) {
+  background: var(--bg-card);
+  border-color: var(--terra);
+}
+.clubPage button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.clubPage [role="alert"] {
+  background: #ffede6;
+  border-radius: 10px;
+  padding: 14px;
+  color: #81361e;
+}
+.clubPage table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  margin-top: 18px;
+}
+.clubPage :is(td, th) {
+  border-bottom: 1px solid var(--rule);
+  padding: 14px 4px;
+}
+.clubPage :is(td, th):first-child {
+  text-align: left;
+}
+.clubPage td:last-child {
+  font-weight: 700;
+  color: var(--terra);
+}
+@media (max-width: 760px) {
+  .clubGrid {
+    grid-template-columns: 1fr;
+  }
+  .clubPage .pageBand {
+    align-items: start;
+    flex-direction: column;
+  }
+  .clubPage table {
+    font-size: 14px;
+  }
+}

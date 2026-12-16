@@ -78,14 +78,14 @@ describe("player names", () => {
     await page.getByLabel("host PIN").fill(PIN);
     await page.getByLabel("player 1 name").fill("Aman");
     await page.getByLabel("player 2 name").fill("  AMAN ");
-    await page.getByRole("button", { name: "start session." }).click();
+    await page.getByRole("button", { name: "Start session" }).click();
     await page.getByText("already at the table.").waitFor();
     assert.equal(await page.getByLabel("player 2 name").getAttribute("aria-invalid"), "true");
     assert.equal(mock.db.sessions.length, 0);
     // Fixing the name lets the session start.
     await page.getByLabel("player 2 name").fill("Bina");
-    await page.getByRole("button", { name: "start session." }).click();
-    await page.getByText("your host PIN.").waitFor();
+    await page.getByRole("button", { name: "Start session" }).click();
+    await page.getByText("Your host PIN").waitFor();
     assert.equal(mock.db.sessions.length, 1);
     assert.deepEqual(mock.db.players.map((p) => p.name), ["Aman", "Bina"]);
     await close();
@@ -95,13 +95,13 @@ describe("player names", () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}`, { pin: PIN });
     await page.getByText("editing").waitFor();
-    await page.getByRole("button", { name: "add player." }).click();
-    await page.getByLabel("new player.").fill("  bina ");
-    await page.getByRole("button", { name: "add.", exact: true }).click();
+    await page.getByRole("button", { name: "Add player" }).click();
+    await page.getByLabel("New player").fill("  bina ");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
     await page.getByText("already at the table.").waitFor();
     assert.equal(rpcCalls("add_player_with_pin").length, 0);
-    await page.getByLabel("new player.").fill("Dev");
-    await page.getByRole("button", { name: "add.", exact: true }).click();
+    await page.getByLabel("New player").fill("Dev");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
     await card(page, "Dev").waitFor();
     await close();
   });
@@ -116,13 +116,13 @@ describe("session creation", () => {
     await page.getByLabel("host PIN").fill(PIN);
     await page.getByLabel("player 1 name").fill(players[0]);
     await page.getByLabel("player 2 name").fill(players[1]);
-    await page.getByRole("button", { name: "start session." }).click();
+    await page.getByRole("button", { name: "Start session" }).click();
   }
 
   test("creates the session and roster with ONE server call and no direct table writes", async () => {
     const { page, close } = await open("/new", { realtime: null });
     await fillAndStart(page, { players: ["  Aman  Rao ", "Bina"] });
-    await page.getByText("your host PIN.").waitFor();
+    await page.getByText("Your host PIN").waitFor();
     const creates = rpcCalls("create_session_with_players");
     assert.equal(creates.length, 1);
     assert.equal(creates[0].args.p_host_pin, PIN);
@@ -133,7 +133,7 @@ describe("session creation", () => {
     assert.equal(directCalls().length, 0);
     // The PIN the host sees is the one they typed, and the session opens.
     assert.equal(await page.getByText(PIN, { exact: true }).count(), 1);
-    await page.getByRole("button", { name: "open session." }).click();
+    await page.getByRole("button", { name: "Open session" }).click();
     await page.waitForURL(/\/session\//);
     await close();
   });
@@ -149,8 +149,8 @@ describe("session creation", () => {
     assert.equal(await page.getByLabel("player 1 name").inputValue(), "Aman");
     assert.equal(await page.getByLabel("host PIN").inputValue(), PIN);
     mock.options.failCreateAfterSession = false;
-    await page.getByRole("button", { name: "start session." }).click();
-    await page.getByText("your host PIN.").waitFor();
+    await page.getByRole("button", { name: "Start session" }).click();
+    await page.getByText("Your host PIN").waitFor();
     assert.equal(mock.db.sessions.length, 1);
     await close();
   });
@@ -159,7 +159,7 @@ describe("session creation", () => {
     mock.options.collideCreate = 2;
     const { page, close } = await open("/new", { realtime: null });
     await fillAndStart(page);
-    await page.getByText("your host PIN.").waitFor();
+    await page.getByText("Your host PIN").waitFor();
     const codes = rpcCalls("create_session_with_players").map((c) => c.args.p_short_code);
     assert.equal(codes.length, 3);
     assert.equal(new Set(codes).size, 3);
@@ -207,15 +207,15 @@ describe("edit access", () => {
     assert.equal(await page.getByRole("button", { name: "Add one buy-in for Aman" }).count(), 0);
     assert.equal(await page.evaluate((id) => localStorage.getItem(`pokerbook_auth_${id}`), session.id), null);
 
-    await page.getByRole("button", { name: "unlock to edit." }).click();
-    const dialog = page.getByRole("dialog", { name: "unlock to edit." });
+    await page.getByRole("button", { name: "Unlock to edit" }).click();
+    const dialog = page.getByRole("dialog", { name: "Unlock to edit" });
     await dialog.waitFor();
     assert.equal(await dialog.getAttribute("aria-modal"), "true");
     await page.getByLabel("4-digit host PIN").fill("0000");
-    await page.getByRole("button", { name: "unlock.", exact: true }).click();
+    await page.getByRole("button", { name: "Unlock", exact: true }).click();
     await page.getByText("That PIN didn't match.").waitFor();
     await page.getByLabel("4-digit host PIN").fill(PIN);
-    await page.getByRole("button", { name: "unlock.", exact: true }).click();
+    await page.getByRole("button", { name: "Unlock", exact: true }).click();
     await page.getByRole("button", { name: "Add one buy-in for Aman" }).waitFor();
     await close();
   });
@@ -233,11 +233,11 @@ describe("edit access", () => {
     const { page, close } = await open(`/session/${session.id}`);
     await page.getByText("Following along. Enter the host PIN to edit.").waitFor();
     assert.equal(await page.getByRole("button", { name: /buy-in for/ }).count(), 0);
-    assert.equal(await page.getByRole("link", { name: "end session." }).count(), 0);
+    assert.equal(await page.getByRole("link", { name: "End session" }).count(), 0);
 
     await page.goto(`${BASE_URL}/session/${session.id}/end`);
-    await page.getByRole("heading", { name: "host PIN needed." }).waitFor();
-    await page.getByRole("button", { name: "unlock to edit." }).waitFor();
+    await page.getByRole("heading", { name: "Host PIN needed" }).waitFor();
+    await page.getByRole("button", { name: "Unlock to edit" }).waitFor();
     await close();
   });
 
@@ -319,16 +319,16 @@ describe("live sync (mocked realtime)", () => {
     await viewer.page.getByText("view only", { exact: true }).first().waitFor();
     await viewer.page.getByText("live", { exact: true }).waitFor();
 
-    await host.page.getByRole("button", { name: "add player." }).click();
-    await host.page.getByLabel("new player.").fill("Dev");
-    await host.page.getByRole("button", { name: "add.", exact: true }).click();
+    await host.page.getByRole("button", { name: "Add player" }).click();
+    await host.page.getByLabel("New player").fill("Dev");
+    await host.page.getByRole("button", { name: "Add", exact: true }).click();
     await card(viewer.page, "Dev").waitFor({ timeout: 3000 });
 
     await host.page.getByRole("button", { name: "Add one buy-in for Bina" }).click();
     await waitFor(async () => (await count(viewer.page, "Bina").textContent()) === "2", { timeout: 3000, message: "viewer sees Bina=2" });
 
     await host.page.getByRole("button", { name: "Remove Chirag" }).click();
-    await host.page.getByRole("button", { name: "remove.", exact: true }).click();
+    await host.page.getByRole("button", { name: "Remove", exact: true }).click();
     await waitFor(async () => (await card(viewer.page, "Chirag").count()) === 0, { timeout: 3000, message: "viewer sees Chirag removed" });
 
     // End the session from the host's final-count screen.
@@ -337,10 +337,10 @@ describe("live sync (mocked realtime)", () => {
     for (const [name, value] of Object.entries(values)) {
       await host.page.getByRole("article", { name }).getByLabel("final chips").fill(value);
     }
-    await host.page.getByRole("button", { name: "save & end session." }).first().click();
+    await host.page.getByRole("button", { name: "Save & end session" }).first().click();
     await host.page.waitForURL(/\/summary$/);
     await viewer.page.waitForURL(/\/summary$/, { timeout: 4000 });
-    await viewer.page.getByRole("heading", { name: "settle up." }).waitFor();
+    await viewer.page.getByRole("heading", { name: "Settle up" }).waitFor();
     await host.close();
     await viewer.close();
   });
@@ -397,7 +397,7 @@ describe("final count", () => {
     const { page, close } = await open(`/session/${session.id}/end`, { pin: PIN });
     await fillCounts(page, { Aman: "700" });
     await page.getByText("2 chip counts left: Bina and Chirag.").waitFor();
-    assert.equal(await page.getByRole("button", { name: "save & end session." }).first().isDisabled(), true);
+    assert.equal(await page.getByRole("button", { name: "Save & end session" }).first().isDisabled(), true);
     await close();
   });
 
@@ -406,7 +406,7 @@ describe("final count", () => {
     const session = seedActive(); // 3 x 500 = 1500 bank
     const { page, close } = await open(`/session/${session.id}/end`, { pin: PIN });
     const aman = page.getByRole("article", { name: "Aman" }).getByLabel("final chips");
-    const save = page.getByRole("button", { name: "save & end session." }).first();
+    const save = page.getByRole("button", { name: "Save & end session" }).first();
     const form = page.locator("form#end-session-form");
     await fillCounts(page, { Bina: "500", Chirag: "500" });
 
@@ -462,7 +462,7 @@ describe("final count", () => {
     assert.equal(rpcCalls("finalize_session_with_pin").length, 0);
     await fillCounts(page, { Bina: "0" });
     await page.getByText("✓ chip counts match the bank.").waitFor();
-    await page.getByRole("button", { name: "save & end session." }).first().click();
+    await page.getByRole("button", { name: "Save & end session" }).first().click();
     await page.waitForURL(/\/summary$/);
     assert.deepEqual(mock.db.players.map((p) => p.final_chips), [1500, 0, 500]);
     await close();
@@ -478,7 +478,7 @@ describe("final count", () => {
     await dialog.getByText("spread the ₹200 shortfall?").waitFor();
     // Nothing changes until the host applies it.
     assert.equal(await page.getByRole("article", { name: "Aman" }).getByLabel("final chips").inputValue(), "700");
-    await dialog.getByRole("button", { name: "apply split." }).click();
+    await dialog.getByRole("button", { name: "Apply split" }).click();
     await page.getByText("✓ chip counts match the bank.").waitFor();
     const values = await Promise.all(
       ["Aman", "Bina", "Chirag"].map((n) => page.getByRole("article", { name: n }).getByLabel("final chips").inputValue()),
@@ -494,7 +494,7 @@ describe("final count", () => {
     await page.getByRole("button", { name: "review even split…" }).click();
     await page.getByRole("dialog").getByText("can't split this evenly.").waitFor();
     await page.getByRole("dialog").getByText(/Bina below ₹0/).waitFor();
-    assert.equal(await page.getByRole("button", { name: "apply split." }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Apply split" }).count(), 0);
     await page.getByRole("button", { name: "ok, i'll recount." }).click();
     assert.equal(await page.getByRole("article", { name: "Bina" }).getByLabel("final chips").inputValue(), "50");
     await close();
@@ -505,7 +505,7 @@ describe("final count", () => {
     const { page, close } = await open(`/session/${session.id}/end`, { pin: PIN });
     await fillCounts(page, { Aman: "900", Bina: "300", Chirag: "300" });
     mock.options.failNth.set("finalize_session_with_pin", 1);
-    await page.getByRole("button", { name: "save & end session." }).first().click();
+    await page.getByRole("button", { name: "Save & end session" }).first().click();
     await page.getByText(/Couldn't save the counts\. Nothing is final yet/).waitFor();
     assert.match(page.url(), /\/end$/);
     assert.equal(mock.db.sessions[0].status, "active");
@@ -513,7 +513,7 @@ describe("final count", () => {
     assert.equal(await page.getByRole("article", { name: "Bina" }).getByLabel("final chips").inputValue(), "300");
     mock.options.failNth.clear();
 
-    await page.getByRole("button", { name: "try again." }).first().click();
+    await page.getByRole("button", { name: "Try again" }).first().click();
     await page.waitForURL(/\/summary$/);
     assert.equal(mock.db.sessions[0].status, "ended");
     assert.deepEqual(mock.db.players.map((p) => p.final_chips), [900, 300, 300]);
@@ -524,7 +524,7 @@ describe("final count", () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}/end`, { pin: PIN, realtime: "silent" });
     await fillCounts(page, { Aman: "900", Bina: "300", Chirag: "300" });
-    const save = page.getByRole("button", { name: "save & end session." }).first();
+    const save = page.getByRole("button", { name: "Save & end session" }).first();
     await save.waitFor();
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(500); // let the post-subscribe refresh finish
@@ -547,7 +547,7 @@ describe("final count", () => {
     const session = seedActive(["Aman", "Bina"]); // one ₹500 buy-in each; bank ₹1,000
     const { page, close } = await open(`/session/${session.id}/end`, { pin: PIN, realtime: "silent" });
     await fillCounts(page, { Aman: "600", Bina: "400" });
-    const save = page.getByRole("button", { name: "save & end session." }).first();
+    const save = page.getByRole("button", { name: "Save & end session" }).first();
     await save.waitFor();
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(500);
@@ -579,7 +579,7 @@ describe("final count", () => {
     await waitFor(async () => (await amanBuyIns.textContent()).includes("2"), { message: "Aman shows 2 buy-ins" });
     await fillCounts(page, { Aman: "1100" });
     await page.getByText("✓ chip counts match the bank.").waitFor();
-    await page.getByRole("button", { name: "save & end session." }).first().click();
+    await page.getByRole("button", { name: "Save & end session" }).first().click();
     await page.waitForURL(/\/summary$/);
     assert.equal(mock.db.players.find((p) => p.name === "Aman").total_buy_ins, 2);
     assert.equal(mock.db.sessions[0].status, "ended");
@@ -601,7 +601,7 @@ describe("final count", () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}/end`, { pin: PIN });
     await fillCounts(page, { Aman: "900", Bina: "300", Chirag: "300" });
-    await page.getByRole("button", { name: "save & end session." }).first().click();
+    await page.getByRole("button", { name: "Save & end session" }).first().click();
     await page.getByText(/can't save final counts safely right now/).waitFor();
     await page.getByText("Can't save safely yet. Your counts are kept.").waitFor();
     assert.equal(rpcCalls("finalize_session_with_pin").length, 1);
@@ -616,7 +616,7 @@ describe("final count", () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}/end`, { pin: PIN });
     await fillCounts(page, { Aman: "900", Bina: "300", Chirag: "300" });
-    await page.getByRole("button", { name: "save & end session." }).first().click();
+    await page.getByRole("button", { name: "Save & end session" }).first().click();
     await page.waitForURL(/\/summary$/);
     assert.equal(rpcCalls("finalize_session_with_pin").length, 1);
     assert.equal(rpcCalls("update_player_with_pin").length, 0);
@@ -634,7 +634,7 @@ describe("final count", () => {
     );
     const { page, close } = await open(`/session/${session.id}/end`, { pin: PIN });
     await fillCounts(page, { Aman: "700", Bina: "300" });
-    await page.getByRole("button", { name: "save changes." }).first().click();
+    await page.getByRole("button", { name: "Save changes" }).first().click();
     await page.waitForURL(/\/summary$/);
     assert.equal(mock.db.sessions[0].ended_at, endedAt);
     assert.equal(rpcCalls("end_session_with_pin").length, 0);
@@ -656,10 +656,10 @@ describe("summary", () => {
       { name: "Aman", buyIns: 1, finalChips: 400 }, // same name, different player
     ]);
     const { page, close } = await open(`/session/${session.id}/summary`);
-    const settle = page.getByRole("region", { name: "settle up." });
+    const settle = page.getByRole("region", { name: "Settle up" });
     await settle.waitFor();
     const settleTop = (await settle.boundingBox()).y;
-    const standingTop = (await page.getByRole("region", { name: "the standing." }).boundingBox()).y;
+    const standingTop = (await page.getByRole("region", { name: "Standings" }).boundingBox()).y;
     assert.ok(settleTop < standingTop, "settle up should be above the standing on phones");
     await settle.getByText("2 payments").waitFor();
     await close();
@@ -671,8 +671,8 @@ describe("summary", () => {
       { name: "Bina", buyIns: 1, finalChips: 200 },
     ]);
     const { page, close } = await open(`/session/${session.id}/summary`, { width: 1440 });
-    const settle = await page.getByRole("region", { name: "settle up." }).boundingBox();
-    const standing = await page.getByRole("region", { name: "the standing." }).boundingBox();
+    const settle = await page.getByRole("region", { name: "Settle up" }).boundingBox();
+    const standing = await page.getByRole("region", { name: "Standings" }).boundingBox();
     assert.ok(standing.x < settle.x, "standing on the left");
     assert.ok(Math.abs(standing.y - settle.y) < 40, "columns share a row");
     assert.ok(standing.width > settle.width, "standing column is wider");
@@ -699,13 +699,13 @@ describe("summary", () => {
     await ctx.page.getByText("settle-up is on hold.").waitFor();
     await ctx.page.getByText(/short the table bank \(₹1,000\) by ₹100/).waitFor();
     await ctx.page.getByText("Ask the host to fix the counts.").waitFor();
-    assert.equal(await ctx.page.getByRole("button", { name: "share settlements." }).count(), 0);
+    assert.equal(await ctx.page.getByRole("button", { name: "Share settlements" }).count(), 0);
     await ctx.close();
 
     const missing = seedEnded([{ name: "Aman", finalChips: 1000 }, { name: "Bina" }]);
     ctx = await open(`/session/${missing.id}/summary`, { pin: PIN });
     await ctx.page.getByText("No final count for Bina.").waitFor();
-    await ctx.page.getByRole("link", { name: "fix the counts." }).waitFor();
+    await ctx.page.getByRole("link", { name: "Fix the counts" }).waitFor();
     await ctx.close();
   });
 });
@@ -726,7 +726,7 @@ describe("copy and share", () => {
     const { page, context, close } = await open(`/session/${session.id}`);
     await context.addInitScript(breakClipboard);
     await page.reload();
-    await page.getByRole("button", { name: "copy invite link." }).click();
+    await page.getByRole("button", { name: "Copy invite link" }).click();
     const field = page.getByLabel("invite link");
     await field.waitFor();
     assert.match(await field.inputValue(), /\/session\/|\/s\//);
@@ -743,10 +743,10 @@ describe("copy and share", () => {
       navigator.share = () => Promise.reject(Object.assign(new Error("cancel"), { name: "AbortError" }));
     });
     await page.reload();
-    await page.getByRole("button", { name: "share settlements." }).click();
+    await page.getByRole("button", { name: "Share settlements" }).click();
     await page.waitForTimeout(400);
     assert.equal(await page.getByLabel("settlements").count(), 0);
-    assert.equal(await page.getByRole("button", { name: "share settlements." }).count(), 1);
+    assert.equal(await page.getByRole("button", { name: "Share settlements" }).count(), 1);
     await close();
   });
 
@@ -761,7 +761,7 @@ describe("copy and share", () => {
     });
     await context.addInitScript(breakClipboard);
     await page.reload();
-    await page.getByRole("button", { name: "share settlements." }).click();
+    await page.getByRole("button", { name: "Share settlements" }).click();
     const field = page.getByLabel("settlements");
     await field.waitFor();
     assert.match(await field.inputValue(), /bina pays aman ₹200/);
@@ -779,7 +779,7 @@ describe("copy and share", () => {
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.resolve() } });
     });
     await page.reload();
-    await page.getByRole("button", { name: "share settlements." }).click();
+    await page.getByRole("button", { name: "Share settlements" }).click();
     await page.getByRole("button", { name: "copied — paste it in the group." }).waitFor();
     await close();
   });
@@ -809,7 +809,7 @@ describe("accessibility and layout", () => {
     const { page, close } = await open(`/session/${session.id}`, { pin: PIN, width: 320 });
     await page.getByRole("button", { name: "Add one buy-in for Aman" }).waitFor();
     await page.waitForTimeout(1200); // let entrance animations settle
-    const names = ["Add one buy-in for Aman", "Subtract one buy-in from Aman", "Remove Aman", "copy invite link."];
+    const names = ["Add one buy-in for Aman", "Subtract one buy-in from Aman", "Remove Aman", "Copy invite link"];
     for (const name of names) {
       const box = await page.getByRole("button", { name }).boundingBox();
       assert.ok(box.height >= 44 && box.width >= 44, `${name}: ${box.width}x${box.height}`);

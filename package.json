@@ -13,7 +13,7 @@
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/behaviours.test.mjs",
     "screenshots": "node tests/e2e/screenshots.mjs after --all",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
-    "test:db": "node --test tests/db/acceptance.test.mjs tests/db/cutover-guards.test.mjs"
+    "test:db": "node --test tests/db/acceptance.test.mjs tests/db/cutover-guards.test.mjs tests/db/accounts.test.mjs tests/db/clubs.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

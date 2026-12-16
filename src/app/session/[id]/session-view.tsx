@@ -1,5 +1,8 @@
 "use client";
 
+import { TableMembership } from "@/components/table-membership";
+import { PlayerAvatar } from "@/components/ui/avatar";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState } from "react";
@@ -18,7 +21,7 @@ import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { PageMessage } from "@/components/ui/page-message";
 import { PinDialog } from "@/components/ui/pin-dialog";
 import { StatCard } from "@/components/ui/stat-card";
-import { MONO, SERIF, alertBox, monoButton, monoLabel } from "@/components/ui/styles";
+import { MONO, SANS, alertBox, actionButton, monoLabel } from "@/components/ui/styles";
 
 const MAX_PLAYERS = 10;
 
@@ -119,6 +122,7 @@ function PlayerCard({
       variants={cardVariants}
       exit="exit"
       aria-label={`${player.name}, ${plural(player.total_buy_ins, "buy-in")}`}
+      className="seatCard"
       aria-busy={isPending || undefined}
       style={{
         minWidth: 0,
@@ -128,13 +132,13 @@ function PlayerCard({
       }}
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+        <PlayerAvatar name={player.name} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <p
             style={{
-              fontFamily: SERIF,
-              fontStyle: "italic",
-              fontSize: 24,
-              fontWeight: 400,
+              fontFamily: SANS,
+              fontSize: 19,
+              fontWeight: 650,
               letterSpacing: "-0.01em",
               lineHeight: 1.1,
               color: "var(--ink)",
@@ -160,8 +164,8 @@ function PlayerCard({
                 className="tnum"
                 style={{
                   display: "block",
-                  fontFamily: SERIF,
-                  fontStyle: "italic",
+                  fontFamily: SANS,
+
                   fontSize: 34,
                   fontWeight: 400,
                   lineHeight: 1,
@@ -172,7 +176,7 @@ function PlayerCard({
               </motion.span>
             </AnimatePresence>
           </div>
-          <p style={{ ...monoLabel, fontSize: 9, marginTop: 4 }}>buy-ins</p>
+          <p style={{ ...monoLabel, fontSize: 11, marginTop: 4 }}>buy-ins</p>
         </div>
 
         {isHost ? (
@@ -246,14 +250,15 @@ function PlayerCard({
               aria-label={`Add one buy-in for ${player.name}`}
               aria-describedby={error ? errorId : undefined}
               style={{
-                ...monoButton,
+                ...actionButton,
                 border: "1px solid var(--terra)",
-                color: "var(--terra)",
-                minWidth: 124,
+                minWidth: 112,
+                background: "var(--terra)",
+                color: "white",
               }}
               className="enabled:hover:bg-[var(--terra)] enabled:hover:text-[var(--bg)] disabled:cursor-wait disabled:opacity-60"
             >
-              {pendingDelta === 1 ? <span className="is-pending">adding…</span> : "+1 buy-in."}
+              {pendingDelta === 1 ? <span className="is-pending">adding…</span> : "+1 buy-in"}
             </button>
           </div>
         ) : null}
@@ -451,7 +456,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
         overflowX: "hidden",
       }}
     >
-      <div className="felt-motif" />
+
 
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
@@ -483,19 +488,19 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               setDeleteError("");
             }}
             disabled={isDeletingPlayer}
-            style={{ ...monoButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
+            style={{ ...actionButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
             className="hover:border-[var(--terra)] hover:text-[var(--ink)] disabled:opacity-50"
           >
-            keep.
+            Keep
           </button>
           <button
             type="button"
             onClick={deletePlayer}
             disabled={isDeletingPlayer}
-            style={{ ...monoButton, flex: 1, border: "1px solid var(--terra)", background: "var(--terra)", color: "var(--bg)" }}
+            style={{ ...actionButton, flex: 1, border: "1px solid var(--terra)", background: "var(--terra)", color: "var(--bg)" }}
             className="enabled:hover:bg-transparent enabled:hover:text-[var(--terra)] disabled:cursor-wait disabled:opacity-50"
           >
-            {isDeletingPlayer ? "removing..." : "remove."}
+            {isDeletingPlayer ? "removing..." : "Remove"}
           </button>
         </DialogActions>
       </Dialog>
@@ -504,7 +509,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
         style={{
           position: "relative",
           zIndex: 1,
-          maxWidth: 1000,
+          maxWidth: 1112,
           margin: "0 auto",
           padding: "0 16px calc(64px + env(safe-area-inset-bottom))",
         }}
@@ -535,10 +540,10 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           <PageMessage
             eyebrow="not found"
             headline="no table here."
-            body="Check the link with your host and try again."
+            body="Check the link with your host. For private games, sign in and accept your club invitation."
             action={
               <Link href="/" className="btn-ghost-felt" style={{ minHeight: 44 }}>
-                go home.
+                Go home
               </Link>
             }
           />
@@ -550,7 +555,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
             body="Pokerbook couldn't reach the table. Check your connection and try again."
             action={
               <button type="button" onClick={() => void live.refresh()} className="btn-ghost-felt" style={{ minHeight: 44 }}>
-                try again.
+                Try again
               </button>
             }
           />
@@ -559,10 +564,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
         {loadState === "ready" && session ? (
           <div style={{ paddingTop: 24 }}>
             {/* ── Page header ── */}
-            <header
-              style={{ display: "grid", gap: 20, borderBottom: "1px solid var(--rule)", paddingBottom: 24 }}
-              className="lg:grid-cols-[1fr_auto] lg:items-end lg:gap-6 lg:pb-8"
-            >
+            <header className="gameBanner">
               <div style={{ minWidth: 0 }}>
                 <p
                   style={{
@@ -577,21 +579,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                   <span aria-hidden="true">♠ </span>active session
                 </p>
 
-                <h1
-                  style={{
-                    fontFamily: SERIF,
-                    fontSize: "clamp(38px, 9vw, 80px)",
-                    fontWeight: 400,
-                    lineHeight: 0.98,
-                    letterSpacing: "-0.02em",
-                    color: "var(--ink)",
-                    marginTop: 12,
-                    overflowWrap: "anywhere",
-                  }}
-                >
-                  {session.name || "poker night"}
-                  <span style={{ color: "var(--terra)", fontStyle: "italic" }}>.</span>
-                </h1>
+                <h1>{session.name || "Poker night"}</h1>
 
                 <p
                   style={{
@@ -614,8 +602,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 <button
                   type="button"
                   onClick={copyLink}
-                  style={{ ...monoButton, marginTop: 16, border: "1px solid var(--felt)", color: "var(--felt)" }}
-                  className="hover:bg-[var(--felt)] hover:text-[var(--bg)]"
+                  className="gameGold"
                 >
                   <svg
                     width="13"
@@ -632,7 +619,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                     <path d="M7.5 1H12v4.5" />
                     <path d="M12 1L6 7" />
                   </svg>
-                  {copyState === "copied" ? "link copied." : "copy invite link."}
+                  {copyState === "copied" ? "Link copied" : "Copy invite link"}
                 </button>
                 {copyState === "failed" ? (
                   <CopyFallback label="invite link" text={shareUrl} onDismiss={() => setCopyState("idle")} />
@@ -644,13 +631,15 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 initial="hidden"
                 animate="show"
                 style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}
-                className="lg:min-w-[440px]"
+                className="gameStats"
               >
                 <StatCard label="buy-in" value={formatCurrency(session.buy_in_amount)} />
                 <StatCard label="buy-ins" value={String(totalBuyIns)} />
                 <StatCard label="table bank" value={formatCurrency(tableBank)} />
               </motion.div>
             </header>
+
+            <TableMembership sessionId={sessionId} players={players} pin={host.pin} />
 
             {/* Access state */}
             {host.isChecking ? (
@@ -687,19 +676,19 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                     <button
                       type="button"
                       onClick={() => void host.retry()}
-                      style={{ ...monoButton, border: "1px solid var(--rule-strong)", color: "var(--ink-soft)" }}
+                      style={{ ...actionButton, border: "1px solid var(--rule-strong)", color: "var(--ink-soft)" }}
                       className="hover:border-[var(--ink)] hover:text-[var(--ink)]"
                     >
-                      retry.
+                      Retry
                     </button>
                   ) : null}
                   <button
                     type="button"
                     onClick={() => setShowPinDialog(true)}
-                    style={{ ...monoButton, border: "1px solid var(--terra)", color: "var(--terra)" }}
+                    style={{ ...actionButton, border: "1px solid var(--terra)", color: "var(--terra)" }}
                     className="hover:bg-[var(--terra)] hover:text-[var(--bg)]"
                   >
-                    unlock to edit.
+                    Unlock to edit
                   </button>
                 </div>
               </div>
@@ -711,13 +700,13 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               </p>
             ) : null}
 
-            {/* Player cards */}
+            <h2 className="listTitle">Players <span>{players.length}</span></h2>
             <motion.div
               variants={containerVariants(0.06, 0.3)}
               initial="hidden"
               animate="show"
               style={{ marginTop: 20, display: "grid", gap: 12 }}
-              className="sm:grid-cols-2 lg:grid-cols-3"
+              className="seats sm:grid-cols-2 lg:grid-cols-3"
             >
               <AnimatePresence mode="popLayout">
                 {players.map((player) => (
@@ -780,7 +769,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                     <span aria-hidden="true" style={{ fontSize: 28, fontWeight: 300, color: "var(--ink-soft)" }}>
                       +
                     </span>
-                    <span style={{ ...monoLabel, marginTop: 6, color: "var(--ink-soft)" }}>add player.</span>
+                    <span style={{ ...monoLabel, marginTop: 6, color: "var(--ink-soft)" }}>Add player</span>
                   </motion.button>
                 ) : null}
 
@@ -795,7 +784,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                     style={{ minWidth: 0, border: "1px solid var(--rule)", background: "var(--bg-card)", padding: 16 }}
                   >
                     <label htmlFor={addInputId} style={monoLabel}>
-                      new player.
+                      New player
                     </label>
                     <input
                       id={addInputId}
@@ -804,7 +793,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                       autoComplete="off"
                       enterKeyHint="done"
                       maxLength={40}
-                      placeholder="name"
+                      placeholder="Name or @handle"
                       value={newPlayerName}
                       aria-invalid={addPlayerError ? true : undefined}
                       aria-describedby={addPlayerError ? addErrorId : undefined}
@@ -838,18 +827,18 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                       <button
                         type="button"
                         onClick={closeAddForm}
-                        style={{ ...monoButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
+                        style={{ ...actionButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
                         className="hover:border-[var(--terra)] hover:text-[var(--ink)]"
                       >
-                        cancel.
+                        Cancel
                       </button>
                       <button
                         type="submit"
                         disabled={!newPlayerName.trim() || isAddingPlayer}
-                        style={{ ...monoButton, flex: 1, border: "1px solid var(--felt)", color: "var(--felt)" }}
+                        style={{ ...actionButton, flex: 1, border: "1px solid var(--felt)", color: "var(--felt)" }}
                         className="enabled:hover:bg-[var(--felt)] enabled:hover:text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        {isAddingPlayer ? "adding..." : "add."}
+                        {isAddingPlayer ? "adding..." : "Add"}
                       </button>
                     </div>
                   </motion.form>
@@ -859,13 +848,13 @@ export function SessionView({ sessionId }: { sessionId: string }) {
 
             {/* End session footer */}
             {isHost ? (
-              <div style={{ marginTop: 28, borderTop: "1px solid var(--rule)", paddingTop: 20 }}>
+              <div className="finishCard">
                 <div style={{ display: "grid", gap: 14 }} className="sm:grid-cols-[1fr_auto] sm:items-center">
                   <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--ink-soft)", maxWidth: 480 }}>
-                    Done with the last hand? Enter final chips before closing the table.
+                    <strong>Ready to settle?</strong> Count each player’s chips before closing the table.
                   </p>
                   <Link href={`/session/${sessionId}/end`} className="btn-terra" style={{ minHeight: 48 }}>
-                    end session.
+                    End session
                   </Link>
                 </div>
               </div>

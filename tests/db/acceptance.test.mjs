@@ -137,7 +137,7 @@ async function verifyRows() {
 
 before(async () => {
   await db.exec(sql("tests", "db", "base-schema.sql"));
-  for (const file of readdirSync(join(root, "supabase", "migrations")).sort()) {
+  for (const file of readdirSync(join(root, "supabase", "migrations")).filter(name => name < "20261216125403").sort()) {
     await applyFile("supabase", "migrations", file);
   }
   await seed();
@@ -196,9 +196,9 @@ describe("stage 0 · reconstructed deployed state reproduces the reported exposu
 
 describe("stage 1 · additive SQL applied, cutover NOT applied", () => {
   before(async () => {
-    await applyFile("supabase", "pending", "20261011000000_finalize_session_with_pin.sql");
-    await applyFile("supabase", "pending", "20261012000000_harden_host_rpcs.sql");
-    await applyFile("supabase", "pending", "20261012000001_create_session_with_players.sql");
+    await applyFile("supabase", "migrations", "20261216125403_finalize_session_with_pin.sql");
+    await applyFile("supabase", "migrations", "20261216125420_harden_host_rpcs.sql");
+    await applyFile("supabase", "migrations", "20261216125430_create_session_with_players.sql");
     await seed();
   });
 
@@ -220,12 +220,12 @@ describe("stage 1 · additive SQL applied, cutover NOT applied", () => {
 
   test("cutover refuses to run while a required function is missing", async () => {
     await owner("drop function public.create_session_with_players(text,integer,text,text,jsonb)");
-    const r = await owner(sql("supabase", "pending", "20261012000002_restrict_table_access.sql"));
+    const r = await owner(sql("supabase", "migrations", "20261216125518_restrict_table_access.sql"));
     assertRaises(r, /cutover blocked: public\.create_session_with_players/);
     // The failed script aborted its transaction; clean up and confirm nothing was revoked.
     await owner("rollback");
     assert.ok((await run("anon", "select host_pin from public.sessions limit 1")).ok);
-    await applyFile("supabase", "pending", "20261012000001_create_session_with_players.sql");
+    await applyFile("supabase", "migrations", "20261216125430_create_session_with_players.sql");
   });
 
   rpcSuite("stage 1");
@@ -235,7 +235,7 @@ describe("stage 1 · additive SQL applied, cutover NOT applied", () => {
 
 describe("stage 2 · restrictive cutover applied", () => {
   before(async () => {
-    await applyFile("supabase", "pending", "20261012000002_restrict_table_access.sql");
+    await applyFile("supabase", "migrations", "20261216125518_restrict_table_access.sql");
     await seed();
   });
 
@@ -246,7 +246,7 @@ describe("stage 2 · restrictive cutover applied", () => {
   });
 
   test("cutover is idempotent (re-running changes nothing and still passes its own checks)", async () => {
-    await applyFile("supabase", "pending", "20261012000002_restrict_table_access.sql");
+    await applyFile("supabase", "migrations", "20261216125518_restrict_table_access.sql");
   });
 
   /* 1 ─ host_pin is unreadable; safe reads and share links still work */
@@ -522,7 +522,7 @@ describe("stage 2 · restrictive cutover applied", () => {
       assert.equal(r.code, "42883"); // PostgREST surfaces this as PGRST202; the client treats 42883/PGRST202 as "unavailable"
       assert.equal(await snapshot(), before);
       assert.equal((await player(P.aman)).final_chips, 123);
-      await applyFile("supabase", "pending", "20261011000000_finalize_session_with_pin.sql");
+      await applyFile("supabase", "migrations", "20261216125403_finalize_session_with_pin.sql");
     });
   });
 });

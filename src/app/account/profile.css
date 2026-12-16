@@ -1,0 +1,253 @@
+.member .memberTop > .identity > .seatIcon {
+  width: 64px;
+  height: 64px;
+  font-size: 22px;
+}
+.member .memberTop > .identity {
+  font-size: 19px;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+.member .secondaryHandle {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.member .memberTop,
+.profileActions,
+.photoControls,
+.monthHeading,
+.monthReadout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.profileActions {
+  gap: 8px;
+}
+.member .profileActions button {
+  min-height: 42px;
+  padding: 9px 15px;
+}
+.member .profileActions button:last-child {
+  background: transparent;
+}
+.member .profileEdit {
+  background: #f4f7f3;
+  padding: 22px;
+  border-radius: 16px;
+}
+.profileEdit fieldset {
+  min-width: 0;
+  width: 100%;
+}
+.profileEdit label {
+  display: block;
+  font-weight: 550;
+  font-size: 15px;
+}
+.profileEdit input:not([type="file"]) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  background: white;
+}
+.photoControls {
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.photoControls:last-child {
+  margin: 16px 0 0;
+}
+.photoControls .seatIcon {
+  width: 86px;
+  height: 86px;
+  font-size: 26px;
+}
+.photoInput {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--rule-strong);
+  border-radius: 9px;
+  background: white;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+.photoInput:focus-within {
+  outline: 2px solid var(--terra);
+}
+.photoInput input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.profileEdit [role="alert"] {
+  color: #a23224 !important;
+}
+.keyFigures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  border-bottom: 1px solid var(--rule);
+  padding: 0 0 18px;
+}
+.keyFigures dt {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.keyFigures dd,
+.monthReadout strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  font-weight: 640;
+  font-size: clamp(20px, 2vw, 26px);
+  overflow-wrap: anywhere;
+}
+.statsHelp {
+  margin: 14px 0 24px;
+}
+.statsHelp summary,
+.monthReadout button,
+.filterChip {
+  color: var(--terra);
+  font-weight: 560;
+  font-size: 14px;
+  cursor: pointer;
+}
+.filterChip {
+  padding: 8px 0;
+}
+.monthly {
+  padding: 20px 24px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  margin-bottom: 30px;
+}
+.monthHeading {
+  justify-content: space-between;
+}
+.member .monthly h2 {
+  font-size: 22px;
+  letter-spacing: -0.035em;
+}
+.member .monthly select {
+  flex-grow: 0;
+  padding: 8px 10px;
+  font-size: 15px;
+  min-height: 40px;
+}
+.monthReadout {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 8px 0;
+}
+.monthReadout strong {
+  color: var(--ink);
+}
+.monthReadout button {
+  margin-left: auto;
+}
+.plot {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+.plot button {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  padding: 0 0 6px;
+}
+.plot button:disabled {
+  cursor: default;
+}
+.plot button:enabled:hover,
+.plot [aria-pressed="true"] {
+  background: #ecf4ef;
+  color: #064f38;
+  border-radius: 6px;
+}
+.plot [aria-pressed="true"] {
+  font-weight: 700;
+  box-shadow: inset 0 -2px #116047;
+}
+.barTrack {
+  position: relative;
+  display: block;
+  height: 166px;
+  background: linear-gradient(
+    to bottom,
+    transparent calc(50% - 1px),
+    #b6c6bf calc(50% - 1px),
+    #b6c6bf 50%,
+    transparent 50%
+  );
+}
+.barTrack span {
+  position: absolute;
+  left: 20%;
+  width: 60%;
+}
+.winBar {
+  bottom: 50%;
+  background: #16704f;
+  border-radius: 5px 5px 0 0;
+}
+.lossBar {
+  top: 50%;
+  background: #bd503d;
+  border-radius: 0 0 5px 5px;
+}
+.member .monthly p {
+  font-size: 13px;
+  margin: 12px 0 0;
+}
+@media (max-width: 680px) {
+  .keyFigures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .member .monthly h2 {
+    font-size: 18px;
+  }
+  .monthly {
+    padding: 12px;
+  }
+  .plot button {
+    font-size: 11px;
+  }
+  .member .memberTop > .identity > .seatIcon {
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+  }
+  .member .profileEdit {
+    padding: 12px;
+  }
+  .monthReadout button {
+    margin: 0;
+  }
+}
+@media (max-width: 480px) {
+  .plot button span:last-child:not(.barTrack) {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    margin-top: 6px;
+  }
+  .monthly {
+    padding: 12px 8px;
+  }
+  .monthHeading {
+    gap: 6px;
+  }
+  .member .monthly select {
+    padding: 4px;
+  }
+  .member .monthly h2 {
+    font-size: 16px;
+  }
+}

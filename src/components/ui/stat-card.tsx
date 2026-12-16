@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { SERIF, monoLabel } from "./styles";
+import { SANS, monoLabel } from "./styles";
 
 const ease = [0.2, 0.7, 0.2, 1] as const;
 
@@ -28,7 +28,7 @@ export function StatCard({ label, value }: { label: string; value: string }) {
         padding: "12px 12px 14px",
       }}
     >
-      <p style={{ ...monoLabel, letterSpacing: "0.12em", lineHeight: 1.35 }}>{label}</p>
+      <p style={{ ...monoLabel, letterSpacing: "0.02em", lineHeight: 1.35 }}>{label}</p>
       <div style={{ marginTop: 8, overflow: "hidden", position: "relative" }}>
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.p
@@ -39,9 +39,9 @@ export function StatCard({ label, value }: { label: string; value: string }) {
             transition={{ duration: 0.22, ease }}
             className="tnum"
             style={{
-              fontFamily: SERIF,
-              fontSize: "clamp(19px, 5.4vw, 26px)",
-              fontWeight: 400,
+              fontFamily: SANS,
+              fontSize: "clamp(17px, 4.7vw, 27px)",
+              fontWeight: 620,
               lineHeight: 1.1,
               letterSpacing: "-0.01em",
               color: "var(--ink)",

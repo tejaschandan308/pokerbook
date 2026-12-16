@@ -25,7 +25,7 @@ import { fuzzystrmatch } from "@electric-sql/pglite/contrib/fuzzystrmatch";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const sql = (...parts) => readFileSync(join(root, ...parts), "utf8");
-const CUTOVER = sql("supabase", "pending", "20261012000002_restrict_table_access.sql");
+const CUTOVER = sql("supabase", "migrations", "20261216125518_restrict_table_access.sql");
 const VERIFY = sql("supabase", "pending", "verify_after_apply.sql");
 
 const S = "00000000-0000-4000-8000-000000000001"; // synthetic session, fake PIN 1234
@@ -55,16 +55,16 @@ async function build({ beforeAdditive = "", extensions = {} } = {}) {
       (async () => {
         const db = new PGlite({ extensions });
         await db.exec(sql("tests", "db", "base-schema.sql"));
-        for (const f of readdirSync(join(root, "supabase", "migrations")).sort()) {
+        for (const f of readdirSync(join(root, "supabase", "migrations")).filter(name => name < "20261216125403").sort()) {
           await asOwner(db, sql("supabase", "migrations", f));
         }
         if (beforeAdditive) await db.exec(beforeAdditive);
         for (const f of [
-          "20261011000000_finalize_session_with_pin.sql",
-          "20261012000000_harden_host_rpcs.sql",
-          "20261012000001_create_session_with_players.sql",
+          "20261216125403_finalize_session_with_pin.sql",
+          "20261216125420_harden_host_rpcs.sql",
+          "20261216125430_create_session_with_players.sql",
         ]) {
-          await asOwner(db, sql("supabase", "pending", f));
+          await asOwner(db, sql("supabase", "migrations", f));
         }
         await asOwner(
           db,

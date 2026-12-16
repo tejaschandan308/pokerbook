@@ -3,24 +3,24 @@
 /* ─── Design tokens — Felt Night (dark default) ─────────────────────────── */
 :root {
   /* backgrounds */
-  --bg: #142019;
-  --bg-elev: #1b2a22;
-  --bg-card: #20322a;
-  --bg-inset: #0e1812;
+  --bg: #101719;
+  --bg-elev: #172225;
+  --bg-card: #203034;
+  --bg-inset: #0b1214;
 
   /* text */
-  --ink: #f2ead5;
-  --ink-2: #daceaf;
-  --ink-soft: #9cae9b;
-  --ink-mute: #6b7e6e;
+  --ink: #f5f5ee;
+  --ink-2: #dce5e4;
+  --ink-soft: #b0c1c1;
+  --ink-mute: #92a6a7;
 
   /* dividers */
   --rule: rgba(242, 234, 213, 0.10);
   --rule-strong: rgba(242, 234, 213, 0.20);
 
   /* accents */
-  --terra: #e09472;
-  --terra-deep: #b26c49;
+  --terra: #95e6be;
+  --terra-deep: #55ae89;
   --felt: #4f8262;
   --felt-deep: #356548;
   --red: #e76b5c;
@@ -32,9 +32,9 @@
   --neg: #e76b5c;
 
   /* chip palette */
-  --chip-a: #e09472;
+  --chip-a: #95e6be;
   --chip-b: #4f8262;
-  --chip-c: #0e1812;
+  --chip-c: #0b1214;
   --chip-d: #ddb66a;
 }
 

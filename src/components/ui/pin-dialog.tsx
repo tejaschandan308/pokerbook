@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Dialog, DialogActions } from "./dialog";
-import { MONO, monoButton } from "./styles";
+import { MONO, actionButton } from "./styles";
 
 export type UnlockResult = "ok" | "wrong" | "error";
 
@@ -46,7 +46,7 @@ export function PinDialog({ open, onClose, onUnlock, description }: PinDialogPro
       open={open}
       onClose={onClose}
       eyebrow="host PIN"
-      title="unlock to edit."
+      title="Unlock to edit"
       description={description ?? "Enter the 4-digit host PIN. Without it you can still follow the table."}
       initialFocusRef={inputRef}
       dismissible={!busy}
@@ -103,18 +103,18 @@ export function PinDialog({ open, onClose, onUnlock, description }: PinDialogPro
             type="button"
             onClick={onClose}
             disabled={busy}
-            style={{ ...monoButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
+            style={{ ...actionButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
             className="hover:border-[var(--terra)] hover:text-[var(--ink)] disabled:opacity-50"
           >
-            cancel.
+            Cancel
           </button>
           <button
             type="submit"
             disabled={pin.length !== 4 || busy}
-            style={{ ...monoButton, flex: 1, border: "1px solid var(--ink)", background: "var(--ink)", color: "var(--bg)" }}
+            style={{ ...actionButton, flex: 1, border: "1px solid var(--ink)", background: "var(--ink)", color: "var(--bg)" }}
             className="enabled:hover:bg-[var(--terra)] enabled:hover:border-[var(--terra)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ? "checking..." : "unlock."}
+            {busy ? "checking..." : "Unlock"}
           </button>
         </DialogActions>
       </form>

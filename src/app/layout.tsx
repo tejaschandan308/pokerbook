@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
+import "./account/club.css";
+import "./desk.css";
+import "./inner.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

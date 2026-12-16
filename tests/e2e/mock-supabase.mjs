@@ -127,6 +127,7 @@ export function createMockSupabase() {
   }
 
   const rpc = {
+    pb_host_seats() { return { status: 200, body: [] }; },
     session_has_pin({ p_session_id }) {
       const s = db.sessions.find((x) => x.id === p_session_id);
       return { status: 200, body: Boolean(s && s.host_pin !== null) };

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { MONO, SERIF } from "./styles";
+import { MONO, SANS } from "./styles";
 
 /** Full-page loading / not-found / error state shared by the session screens. */
 export function PageMessage({
@@ -35,10 +35,10 @@ export function PageMessage({
       </p>
       <h1
         style={{
-          fontFamily: SERIF,
-          fontSize: "clamp(40px, 10vw, 88px)",
-          fontWeight: 400,
-          lineHeight: 0.98,
+          fontFamily: SANS,
+          fontSize: "clamp(32px, 6vw, 52px)",
+          fontWeight: 620,
+          lineHeight: 1.1,
           letterSpacing: "-0.02em",
           color: "var(--ink)",
           marginTop: 18,

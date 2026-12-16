@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { monoButton, monoLabel } from "./styles";
+import { actionButton, monoLabel } from "./styles";
 
 /**
  * Shown when share and clipboard both fail: the text is pre-selected in a
@@ -78,7 +78,7 @@ export function CopyFallback({
       <button
         type="button"
         onClick={onDismiss}
-        style={{ ...monoButton, marginTop: 10, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
+        style={{ ...actionButton, marginTop: 10, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
         className="hover:border-[var(--ink)] hover:text-[var(--ink)]"
       >
         done.

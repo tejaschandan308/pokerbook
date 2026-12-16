@@ -1,5 +1,7 @@
 "use client";
 
+import { PlayerAvatar } from "@/components/ui/avatar";
+
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -34,7 +36,7 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { PageMessage } from "@/components/ui/page-message";
 import { PinDialog } from "@/components/ui/pin-dialog";
 import { StatCard } from "@/components/ui/stat-card";
-import { MONO, SERIF, alertBox, monoButton, monoLabel } from "@/components/ui/styles";
+import { MONO, SANS, alertBox, actionButton, monoLabel } from "@/components/ui/styles";
 
 /* ─── Animation constants ────────────────────────────────────────────────── */
 
@@ -280,7 +282,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
         body="Check the link with your host and try again."
         action={
           <Link href="/" className="btn-ghost-felt" style={{ minHeight: 44 }}>
-            go home.
+            Go home
           </Link>
         }
       />
@@ -291,14 +293,14 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
         body="Pokerbook couldn't reach the table. Check your connection and try again."
         action={
           <button type="button" onClick={() => void live.refresh()} className="btn-ghost-felt" style={{ minHeight: 44 }}>
-            try again.
+            Try again
           </button>
         }
       />
     ) : host.access.mode === "viewer" ? (
       <PageMessage
         eyebrow="view only"
-        headline="host PIN needed."
+        headline="Host PIN needed"
         body={
           <>
             Only the host can enter final counts. {viewOnlyMessage(host.access)}
@@ -309,17 +311,17 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
             <button
               type="button"
               onClick={() => setShowPinDialog(true)}
-              style={{ ...monoButton, border: "1px solid var(--terra)", color: "var(--terra)" }}
+              style={{ ...actionButton, border: "1px solid var(--terra)", color: "var(--terra)" }}
               className="hover:bg-[var(--terra)] hover:text-[var(--bg)]"
             >
-              unlock to edit.
+              Unlock to edit
             </button>
             <Link
               href={backHref}
-              style={{ ...monoButton, border: "1px solid var(--rule-strong)", color: "var(--ink-soft)", textDecoration: "none" }}
+              style={{ ...actionButton, border: "1px solid var(--rule-strong)", color: "var(--ink-soft)", textDecoration: "none" }}
               className="hover:border-[var(--ink)] hover:text-[var(--ink)]"
             >
-              back to the table.
+              Back to the table
             </Link>
           </>
         }
@@ -337,7 +339,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
           overflowX: "hidden",
         }}
       >
-        <div className="felt-motif" />
+
         <p className="sr-only" role="status" aria-live="polite">
           {announcement}
         </p>
@@ -397,7 +399,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                     fontSize: 14,
                   }}
                 >
-                  <span style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 17, overflowWrap: "anywhere", minWidth: 0 }}>
+                  <span style={{ fontFamily: SANS, fontSize: 17, overflowWrap: "anywhere", minWidth: 0 }}>
                     {a.name}
                   </span>
                   <span style={{ fontFamily: MONO, fontSize: 12, color: "var(--ink-soft)", flexShrink: 0 }}>
@@ -417,25 +419,25 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                 <button
                   type="button"
                   onClick={() => setCorrection(null)}
-                  style={{ ...monoButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
+                  style={{ ...actionButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
                   className="hover:border-[var(--terra)] hover:text-[var(--ink)]"
                 >
-                  cancel.
+                  Cancel
                 </button>
                 <button
                   type="button"
                   onClick={applyCorrection}
-                  style={{ ...monoButton, flex: 1, border: "1px solid var(--ink)", background: "var(--ink)", color: "var(--bg)" }}
+                  style={{ ...actionButton, flex: 1, border: "1px solid var(--ink)", background: "var(--ink)", color: "var(--bg)" }}
                   className="hover:bg-[var(--terra)] hover:border-[var(--terra)]"
                 >
-                  apply split.
+                  Apply split
                 </button>
               </>
             ) : (
               <button
                 type="button"
                 onClick={() => setCorrection(null)}
-                style={{ ...monoButton, flex: 1, border: "1px solid var(--rule-strong)", color: "var(--ink)" }}
+                style={{ ...actionButton, flex: 1, border: "1px solid var(--rule-strong)", color: "var(--ink)" }}
                 className="hover:border-[var(--ink)]"
               >
                 ok, i&apos;ll recount.
@@ -450,13 +452,13 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
             zIndex: 1,
             width: "100%",
             boxSizing: "border-box",
-            maxWidth: 1000,
+            maxWidth: 1112,
             margin: "0 auto",
             padding: "0 16px 64px",
           }}
           className="sm:px-10"
         >
-          <AppHeader
+          <AppHeader back={isEditing ? `/session/${sessionId}/summary` : `/session/${sessionId}`} label={isEditing ? "Summary" : "Table"}
             right={
               <span
                 style={{
@@ -479,47 +481,12 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
           {!gate && session ? (
             <form id="end-session-form" noValidate onSubmit={handleSubmit} style={{ paddingTop: 24 }}>
               {/* ── Page header ── */}
-              <header
-                style={{ display: "grid", gap: 20, borderBottom: "1px solid var(--rule)", paddingBottom: 24 }}
-                className="lg:grid-cols-[1fr_auto] lg:items-end lg:gap-6 lg:pb-8"
-              >
+              <header className="gameBanner">
                 <div>
-                  <Eyebrow>
-                    <span aria-hidden="true">♦ </span>
-                    {isEditing ? "edit values" : "final count"}
-                  </Eyebrow>
-                  <h1 style={{ marginTop: 12 }}>
-                    <span
-                      style={{
-                        display: "block",
-                        fontFamily: SERIF,
-                        fontSize: "clamp(38px, 9vw, 80px)",
-                        fontWeight: 400,
-                        lineHeight: 0.95,
-                        letterSpacing: "-0.02em",
-                        color: "var(--ink)",
-                      }}
-                    >
-                      final
-                    </span>
-                    <span
-                      style={{
-                        display: "block",
-                        fontFamily: SERIF,
-                        fontStyle: "italic",
-                        fontSize: "clamp(38px, 9vw, 80px)",
-                        fontWeight: 400,
-                        lineHeight: 0.95,
-                        letterSpacing: "-0.015em",
-                        color: "var(--terra)",
-                        marginTop: 2,
-                      }}
-                    >
-                      count.
-                    </span>
-                  </h1>
+                  <Eyebrow>{session.name || "Poker night"}</Eyebrow>
+                  <h1>{isEditing ? "Edit results" : "Final count"}</h1>
                   <p style={{ marginTop: 14, fontSize: 14, lineHeight: 1.55, color: "var(--ink-soft)", maxWidth: 480 }}>
-                    Fix buy-ins if the table memory was off, then enter everyone&apos;s final chips in rupees.
+                    Check the buy-ins and enter the value of each player’s remaining chips in rupees.
                   </p>
                 </div>
 
@@ -528,7 +495,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                   initial="hidden"
                   animate="show"
                   style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}
-                  className="lg:min-w-[440px]"
+                  className="gameStats"
                 >
                   <StatCard label="buy-in" value={formatCurrency(session.buy_in_amount)} />
                   <StatCard label="buy-ins" value={String(summary.totalBuyIns)} />
@@ -536,7 +503,11 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                 </motion.div>
               </header>
 
-              {/* ── Player rows ── */}
+              <div className="countProgress">
+                <h2>Chip counts</h2>
+                <span>{rows.length - missingNames.length - invalidNames.length} of {rows.length} complete</span>
+                <progress aria-label="Completed chip counts" value={rows.length - missingNames.length - invalidNames.length} max={rows.length || 1} />
+              </div>
               <motion.div
                 variants={containerVariants(0.06, 0.3)}
                 initial="hidden"
@@ -572,18 +543,18 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                         background: "var(--bg-card)",
                         padding: 16,
                       }}
-                      className="sm:p-5"
+                      className="countRow sm:p-5"
                     >
                       <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
                         {/* Name + in-for */}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div className="flex min-w-0 items-baseline justify-between gap-3 lg:block">
+                        <div className="countIdentity">
+                          <PlayerAvatar name={row.name} />
+                          <div className="flex flex-1 min-w-0 items-baseline justify-between gap-3 lg:block">
                             <p
                               style={{
-                                fontFamily: SERIF,
-                                fontStyle: "italic",
-                                fontSize: 24,
-                                fontWeight: 400,
+                                fontFamily: SANS,
+                                fontSize: 19,
+                                fontWeight: 650,
                                 letterSpacing: "-0.01em",
                                 lineHeight: 1.1,
                                 color: "var(--ink)",
@@ -779,9 +750,9 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                     <button
                       type="button"
                       onClick={() => setShowPinDialog(true)}
-                      style={{ ...monoButton, marginTop: 10, border: "1px solid var(--terra)", color: "var(--terra)" }}
+                      style={{ ...actionButton, marginTop: 10, border: "1px solid var(--terra)", color: "var(--terra)" }}
                     >
-                      unlock again.
+                      Unlock again
                     </button>
                   ) : null}
                 </div>
@@ -801,11 +772,9 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                     border: "1px solid var(--ink)",
                     background: "var(--ink)",
                     padding: "0 24px",
-                    fontFamily: MONO,
-                    fontSize: 12,
-                    fontWeight: 500,
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
+                    fontFamily: SANS,
+                    fontSize: 15,
+                    fontWeight: 600,
                     color: "var(--bg)",
                     cursor: canSubmitFinalCounts ? "pointer" : "not-allowed",
                     opacity: canSubmitFinalCounts ? 1 : 0.42,
@@ -816,10 +785,10 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                   {saveState.status === "saving"
                     ? "saving…"
                     : saveState.status === "error"
-                      ? "try again."
+                      ? "Try again"
                       : isEditing
-                        ? "save changes."
-                        : "save & end session."}
+                        ? "Save changes"
+                        : "Save & end session"}
                 </button>
                 <p
                   id="final-count-status"
@@ -865,11 +834,11 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
             zIndex: 10,
             borderTop: "1px solid var(--rule)",
             background: "var(--bg-inset)",
-            boxShadow: "0 -4px 20px rgba(0,0,0,0.35)",
+            boxShadow: "0 -4px 20px rgba(6,48,33,0.08)",
             paddingBottom: "env(safe-area-inset-bottom)",
           }}
         >
-          <div style={{ maxWidth: 1000, margin: "0 auto", padding: "0 16px" }} className="sm:px-10">
+          <div style={{ maxWidth: 1112, margin: "0 auto", padding: "0 16px" }} className="sm:px-10">
             <div className="flex flex-col gap-2.5 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
               <div className="min-w-0 flex-1 text-center lg:text-left">
                 {saveState.status === "error" ? (
@@ -908,7 +877,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                     form="end-session-form"
                     disabled={isSaving}
                     style={{
-                      ...monoButton,
+                      ...actionButton,
                       flex: 1,
                       minHeight: 48,
                       border: "1px solid var(--ink)",
@@ -922,16 +891,16 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                     {saveState.status === "saving"
                       ? "saving…"
                       : saveState.status === "error"
-                        ? "try again."
+                        ? "Try again"
                         : isEditing
-                          ? "save changes."
-                          : "save & end session."}
+                          ? "Save changes"
+                          : "Save & end session"}
                   </button>
                 ) : correctionAllowed ? (
                   <button
                     type="button"
                     onClick={openCorrection}
-                    style={{ ...monoButton, flex: 1, border: "1px solid var(--rule-strong)", color: "var(--ink-soft)" }}
+                    style={{ ...actionButton, flex: 1, border: "1px solid var(--rule-strong)", color: "var(--ink-soft)" }}
                     className="lg:flex-none lg:px-5 hover:border-[var(--terra)] hover:text-[var(--ink)]"
                   >
                     review even split…

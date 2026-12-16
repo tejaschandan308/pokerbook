@@ -1,0 +1,332 @@
+.seatIcon {
+  display: inline-grid;
+  place-items: center;
+  height: 40px;
+  width: 40px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 14px;
+  letter-spacing: -0.025em;
+  font-weight: 680;
+  background: #d7eee2;
+  color: #07563f;
+}
+.tone1 {
+  background: #ffe9ba;
+  color: #704605;
+}
+.tone2 {
+  background: #f9e1d5;
+  color: #8b3825;
+}
+.tone3 {
+  background: #dde8f3;
+  color: #285477;
+}
+
+.desk :where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #288867;
+  outline-offset: 3px;
+}
+.desk :is(.pageBand, .gameBanner, .guestLogin) :focus-visible {
+  outline-color: #ffc568;
+}
+.pageBand,
+.desk .guestLogin {
+  background: radial-gradient(ellipse at 85% 0%, #18664f, transparent 65%), #073e30;
+  color: #fffcf0;
+  border-radius: 20px;
+  padding: clamp(22px, 4vw, 42px);
+}
+.pageBand,
+.identity,
+.memberTop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pageBand,
+.memberTop {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.desk .pageBand h1,
+.desk .guestLogin h2 {
+  font: 620 clamp(34px, 4vw, 52px) / 1.08 var(--font-geist-sans);
+  letter-spacing: -0.055em;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.desk .pageBand p,
+.desk .guestLogin p {
+  color: #d7ede3;
+  margin: 0;
+  max-width: 480px;
+}
+.pageBand small,
+.guestLogin small {
+  font: 550 12px var(--font-jetbrains-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #ffda86;
+}
+.desk .guestLogin input {
+  color: var(--ink);
+  width: 100%;
+}
+.desk .guestLogin form .action,
+.pageBand .solid {
+  background: #ffda86;
+  color: #122d23;
+}
+.desk .guestLogin form .action:hover,
+.pageBand .solid:hover {
+  background: #ffebbc;
+}
+.guestLogin form {
+  margin-top: 24px;
+}
+.openingBank {
+  border: 1px solid #ffffff35;
+  background: #ffffff0c;
+  padding: 16px 26px;
+  border-radius: 14px;
+  min-width: min(230px, 100%);
+  overflow-wrap: anywhere;
+}
+.openingBank strong {
+  display: block;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.openingBank span {
+  font-size: 14px;
+  color: #d7ede3;
+}
+.setupGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 22px;
+  align-items: start;
+}
+.setupGrid h2 {
+  letter-spacing: -0.035em;
+}
+.sessionSetup .sheet {
+  padding: clamp(18px, 3vw, 32px);
+}
+.sessionSetup input:focus {
+  border-color: #126247;
+}
+.sessionSetup input[aria-invalid="true"] {
+  border-color: #af3923;
+}
+.sessionSetup .sheet [aria-pressed="true"].outlineBtn {
+  border-color: #227655;
+  color: #125a42;
+  background: #e7f3ec;
+}
+.sessionSetup .sheet .reveal {
+  position: absolute;
+  right: 6px;
+  top: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: #126247;
+}
+.sessionSetup #host-pin {
+  padding-right: 72px;
+}
+.seatNumber {
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 50%;
+  background: #ebf1eb;
+  color: #0b5641;
+  flex: none;
+  width: 32px;
+  line-height: 32px;
+  text-align: center;
+}
+.roster > button {
+  border-radius: 9px;
+  background: #edf5ef;
+  width: 100%;
+}
+.desk .sessionSetup .btn-primary {
+  background: #0c503e;
+  color: #fff;
+  border-radius: 10px;
+  font: 600 16px var(--font-geist-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.desk .sessionSetup .btn-primary:hover {
+  background: #15654d;
+}
+.pinReceipt {
+  text-align: center;
+  max-width: 500px;
+  margin: 54px auto;
+}
+.pinReceipt .tnum {
+  padding-left: 0.4em;
+}
+.pinReceipt .border {
+  background: #073e30;
+}
+.pinReceipt .tnum {
+  color: #ffda86 !important;
+}
+.accounts .identity {
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.memberTop .action {
+  flex-grow: 0;
+}
+.member .panel .accountTabs {
+  overflow-x: auto;
+}
+.member .panel .entry {
+  gap: 12px;
+}
+.member .panel .entry .seatIcon {
+  margin-right: 3px;
+}
+.member .savedGame a {
+  flex: 1 1 200px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.savedGame small {
+  display: block;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin-top: 4px;
+  font-weight: 400;
+}
+.savedGame strong {
+  font-variant-numeric: tabular-nums;
+}
+.member .entry button {
+  padding: 10px;
+  background: #edf3ef;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.performance {
+  margin-bottom: 24px;
+  padding: clamp(20px, 3vw, 32px);
+}
+.trend {
+  width: min(330px, 100%);
+}
+.trend figcaption {
+  font-size: 13px;
+  color: #d4e6dc;
+}
+.trend svg {
+  width: 100%;
+  height: 84px;
+  margin-top: 10px;
+}
+.deviceLog {
+  margin-top: 24px;
+  border-top: 1px solid var(--rule);
+  padding: 18px 0;
+}
+.deviceLog summary {
+  cursor: pointer;
+  color: var(--terra);
+  font-weight: 600;
+}
+.deviceLog .log {
+  margin-top: 16px;
+}
+@media (max-width: 800px) {
+  .setupGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .openingBank {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .openingBank span {
+    flex-basis: 100%;
+  }
+  .openingBank strong {
+    font-size: 21px;
+  }
+  .accounts:not(.member) {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 26px;
+  }
+  .accounts:not(.member) .club {
+    margin: 0;
+    padding: 0;
+  }
+  .accounts:not(.member) .log {
+    width: 100%;
+  }
+  .accountTabs button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 420px) {
+  .member .panel {
+    padding: 14px;
+  }
+  .accountTabs {
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .sessionSetup .sheet {
+    padding: 15px;
+  }
+  .member .identity {
+    flex-wrap: wrap;
+  }
+}
+.amountChoices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.amountChoices button {
+  min-height: 44px;
+}
+@media (max-width: 420px) {
+  .amountChoices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sessionSetup .pageBand {
+    gap: 12px;
+    padding: 18px;
+  }
+}
+.desk .sessionSetup .sheet label {
+  display: block;
+}
+.desk .sessionSetup .sheet input::placeholder {
+  color: #667971;
+}
+.desk .sessionSetup .roster button:enabled:hover {
+  background: #d6ecdf;
+  color: #0a4634;
+}
+.desk .sessionSetup .roster [aria-label^="Remove"]:enabled:hover {
+  color: #963525;
+  background: #ffefeb;
+}

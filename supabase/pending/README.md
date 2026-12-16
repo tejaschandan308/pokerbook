@@ -1,6 +1,8 @@
-# Pending SQL (not applied)
+# Hosted rollout record
 
-**Nothing in this folder has been run against the hosted database, and this document is not an instruction to run it.** Every step needs the owner's explicit go-ahead. Per `CONTEXT.md`, migrations are applied by hand in the Supabase SQL editor. Once a file is applied and verified, move it into `supabase/migrations/`.
+On 16 December 2026 the owner approved the four game migrations and the account migration. Applied files are in ../migrations with their hosted timestamps. All 57 game checks passed. The optional Realtime publication remains pending. The original preflight findings and procedure below are historical. Do not replay the rollout.
+
+On 16 December 2026 the owner approved private clubs after local tests. Migration 20261216173223_private_clubs.sql was applied and all 97 hosted catalog checks passed. Club table reads require accepted membership. Ordinary table links remain shareable. Avoid replaying earlier access policies over the club policies.
 
 ## Why this exists
 
@@ -20,11 +22,11 @@ Until the **cutover** file (step 6 below) is applied, that exposure remains. The
 | File | Kind | Purpose |
 | --- | --- | --- |
 | `inventory_checks.sql` | read-only | Preflight metadata queries (tables, constraints, triggers, grants incl. column/PUBLIC/inherited, owners, function settings, views, publications, three aggregate counts). **Run first.** |
-| `20261011000000_finalize_session_with_pin.sql` | additive | Atomic final save + end. Revised to `SECURITY DEFINER`, fixed `search_path`, explicit `EXECUTE` grants. |
-| `20261012000000_harden_host_rpcs.sql` | additive | Private helpers (EXECUTE revoked from PUBLIC **and** anon/authenticated); re-creates the eight deployed RPCs as `SECURITY DEFINER` with existence checks and input validation; same signatures, defaults and return types. |
-| `20261012000001_create_session_with_players.sql` | additive | One transaction creates a session and its starting roster. Requires the previous file. |
+| `20261216125403_finalize_session_with_pin.sql` | additive | Atomic final save + end. Revised to `SECURITY DEFINER`, fixed `search_path`, explicit `EXECUTE` grants. |
+| `20261216125420_harden_host_rpcs.sql` | additive | Private helpers (EXECUTE revoked from PUBLIC **and** anon/authenticated); re-creates the eight deployed RPCs as `SECURITY DEFINER` with existence checks and input validation; same signatures, defaults and return types. |
+| `20261216125430_create_session_with_players.sql` | additive | One transaction creates a session and its starting roster. Requires the previous file. |
 | `verify_after_apply.sql` | read-only | One row per check, `ok` true/false. Table-access rows are expected to fail until the cutover. After it, every row must be true, including owner checks for all ten RPCs and the view/function checks below. |
-| `20261012000002_restrict_table_access.sql` | **cutover** | Refuses (before changing anything) on unsafe owners, API-reachable views or unreviewed callable functions; then replaces the open policies with read-only ones, resets the private helpers' EXECUTE, removes every table/column privilege from PUBLIC/anon/authenticated, grants back explicit safe SELECT columns, re-runs its checks and aborts on any unsafe finding. See "What the cutover guards do". |
+| `20261216125518_restrict_table_access.sql` | **cutover** | Refuses (before changing anything) on unsafe owners, API-reachable views or unreviewed callable functions; then replaces the open policies with read-only ones, resets the private helpers' EXECUTE, removes every table/column privilege from PUBLIC/anon/authenticated, grants back explicit safe SELECT columns, re-runs its checks and aborts on any unsafe finding. See "What the cutover guards do". |
 | `20261011000001_realtime_players_publication.sql` | optional | Adds `players` (never `sessions`) to the Realtime publication. Not proven with column-level grants; see below. |
 
 ## Release plan (staged)
@@ -50,9 +52,9 @@ Record the table and column grant output (queries 6–7): it is the only pre-cut
 
 Each file is one transaction and uses `CREATE OR REPLACE`; none drops anything.
 
-1. `20261011000000_finalize_session_with_pin.sql`
-2. `20261012000000_harden_host_rpcs.sql`
-3. `20261012000001_create_session_with_players.sql`
+1. `20261216125403_finalize_session_with_pin.sql`
+2. `20261216125420_harden_host_rpcs.sql`
+3. `20261216125430_create_session_with_players.sql`
 
 After each, run `verify_after_apply.sql`. Expect the function rows to turn true and the `TABLE ACCESS:` rows to stay **false**. That is correct: it shows the exposure still exists. If PostgREST doesn't see a new function (`PGRST202`), run `notify pgrst, 'reload schema';`.
 
@@ -68,7 +70,7 @@ Distinguish three things: *installing the database function*, *deploying the cli
 
 ### 6. Cutover — controlled window, only when authorised
 
-Apply `20261012000002_restrict_table_access.sql`, ideally while no game is being set up. Its guards abort the whole transaction (nothing is changed) on any of the findings listed under "What the cutover guards do". Then run `verify_after_apply.sql`: **every row must be true.** A refusal is a decision for the owner: review the object it names, change it yourself if appropriate, and re-run. The script never drops or alters views and never revokes anything on unreviewed views or functions.
+Apply `20261216125518_restrict_table_access.sql`, ideally while no game is being set up. Its guards abort the whole transaction (nothing is changed) on any of the findings listed under "What the cutover guards do". Then run `verify_after_apply.sql`: **every row must be true.** A refusal is a decision for the owner: review the object it names, change it yourself if appropriate, and re-run. The script never drops or alters views and never revokes anything on unreviewed views or functions.
 
 After the cutover:
 
@@ -159,3 +161,12 @@ The hardened bodies differ from the deployed ones in these ways, stated rather t
 
 - An earlier version of this file said the previously deployed client "already tries `finalize_session_with_pin` first, and uses it automatically once it exists." **That was wrong.** The GitHub baseline `be90916` saves final counts only through the old per-player `update_player_with_pin` then `end_session_with_pin`. The atomic-first behaviour existed only in the uncommitted v1 client. Installing the function does nothing for the baseline client; it takes effect only when a client that calls it (this build) is deployed.
 - Earlier notes called the PIN-bypass risk unverified. As of the 12 Oct 2026 metadata it is a confirmed configuration blocker (still not an independently reproduced hosted exploit).
+
+
+## Automatic player tracking
+
+The account and seat migrations were applied on 16 December 2026. Their hosted versions are 20261216125537 and 20261216170642. Do not replay them. Keep the email callback for /account?join=<session UUID> on the Supabase redirect allow list.
+
+Use @handle on the roster to reserve a seat. A signed-in player who opens the active table links automatically. An ordinary display name requires a seat request and host approval while the game is active. Guests can still watch. Requests expire when the game ends. Removing a player deletes the seat association. An account can have one seat per game and each seat can have one account. Results are computed from the current final counts on ended games. The browser-only log is separate.
+
+Run node --test tests/db/accounts.test.mjs for local policy and linking checks. The hosted verification script checks account RPC privileges when the corresponding schema is present.

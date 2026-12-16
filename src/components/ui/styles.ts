@@ -1,20 +1,20 @@
 import type { CSSProperties } from "react";
 
 export const MONO = "var(--font-jetbrains-mono), ui-monospace, monospace";
-export const SERIF = "var(--font-instrument-serif), serif";
+export const SANS = "var(--font-geist-sans), system-ui, sans-serif";
 
-/** Small uppercase tracked label (stat labels, field labels). */
+/** Compact label (stat labels, field labels). */
 export const monoLabel: CSSProperties = {
   fontFamily: MONO,
-  fontSize: 10,
+  fontSize: 12,
   fontWeight: 500,
-  letterSpacing: "0.16em",
-  textTransform: "uppercase",
+  letterSpacing: "0.02em",
+  textTransform: "none",
   color: "var(--ink-mute)",
 };
 
-/** Base for mono uppercase buttons; callers add border/colour. */
-export const monoButton: CSSProperties = {
+/** Base for action buttons; callers add border/colour. */
+export const actionButton: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
@@ -22,11 +22,11 @@ export const monoButton: CSSProperties = {
   minHeight: 44,
   padding: "0 16px",
   background: "transparent",
-  fontFamily: MONO,
-  fontSize: 11,
-  fontWeight: 500,
-  letterSpacing: "0.12em",
-  textTransform: "uppercase",
+  fontFamily: SANS,
+  fontSize: 14,
+  fontWeight: 600,
+  letterSpacing: "0",
+  textTransform: "none",
   cursor: "pointer",
   transition: "background 0.15s ease, color 0.15s ease, border-color 0.15s ease",
 };

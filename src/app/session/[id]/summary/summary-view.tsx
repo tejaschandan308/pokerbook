@@ -1,5 +1,7 @@
 "use client";
 
+import { PlayerAvatar } from "@/components/ui/avatar";
+
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,7 +17,7 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { PageMessage } from "@/components/ui/page-message";
 import { PinDialog } from "@/components/ui/pin-dialog";
 import { StatCard } from "@/components/ui/stat-card";
-import { MONO, SERIF, monoButton, monoLabel } from "@/components/ui/styles";
+import { MONO, SANS, actionButton, monoLabel } from "@/components/ui/styles";
 
 type PlayerPnL = LivePlayer & {
   inFor: number;
@@ -85,13 +87,13 @@ const settleVariants = {
 
 const PILL_CONFIG: Record<PillType, { label: string; color: string; bg: string; borderColor: string }> = {
   bigwin: {
-    label: "BIG WIN ▲",
+    label: "TOP NET",
     color: "var(--pos)",
     bg: "color-mix(in srgb, var(--pos) 12%, transparent)",
     borderColor: "color-mix(in srgb, var(--pos) 35%, transparent)",
   },
   cooked: {
-    label: "COOKED ▼",
+    label: "LOWEST NET",
     color: "var(--neg)",
     bg: "color-mix(in srgb, var(--neg) 12%, transparent)",
     borderColor: "color-mix(in srgb, var(--neg) 35%, transparent)",
@@ -115,7 +117,7 @@ function StatusPill({ pill }: { pill: PillType }) {
         display: "inline-flex",
         alignItems: "center",
         fontFamily: MONO,
-        fontSize: 9,
+        fontSize: 11,
         fontWeight: 500,
         letterSpacing: "0.12em",
         textTransform: "uppercase",
@@ -154,7 +156,7 @@ function PaymentRow({ name, amount, direction }: { name: string; amount: number;
           {direction === "to" ? "→" : "←"}
         </span>
         <span className="sr-only">{direction === "to" ? "pays " : "receives from "}</span>
-        <span style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 18 }}>
+        <span style={{ fontFamily: SANS, fontSize: 18 }}>
           {direction === "from" ? <span aria-hidden="true">from </span> : null}
           {name}
         </span>
@@ -289,11 +291,11 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
         }}
       />
       <div
-        style={{ maxWidth: 1100, margin: "0 auto", padding: "0 16px calc(64px + env(safe-area-inset-bottom))" }}
+        style={{ maxWidth: 1112, margin: "0 auto", padding: "0 16px calc(64px + env(safe-area-inset-bottom))" }}
         className="sm:px-10"
       >
         <div style={{ position: "relative" }}>
-          <div className="felt-motif" style={{ position: "fixed" }} />
+
           <div style={{ position: "relative", zIndex: 1 }}>
             <AppHeader
               right={
@@ -323,7 +325,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                 body="Check the link with your host and try again."
                 action={
                   <Link href="/" className="btn-ghost-felt" style={{ minHeight: 44 }}>
-                    go home.
+                    Go home
                   </Link>
                 }
               />
@@ -336,7 +338,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                 body="Pokerbook couldn't reach the table. Check your connection and try again."
                 action={
                   <button type="button" onClick={() => void live.refresh()} className="btn-ghost-felt" style={{ minHeight: 44 }}>
-                    try again.
+                    Try again
                   </button>
                 }
               />
@@ -344,44 +346,12 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
 
             {loadState === "ready" && session && session.status !== "active" ? (
               <div style={{ paddingTop: 24, paddingBottom: 32 }}>
-                {/* ── Hero heading ── */}
-                <header
-                  style={{ display: "grid", gap: 20, borderBottom: "1px solid var(--rule)", paddingBottom: 24 }}
-                  className="lg:grid-cols-[1fr_auto] lg:items-end lg:gap-6 lg:pb-7"
-                >
+
+                <header className="gameBanner">
                   <div>
                     <Eyebrow style={{ color: "var(--felt)" }}>session ended</Eyebrow>
 
-                    <h1 style={{ marginTop: 12 }}>
-                      <span
-                        style={{
-                          display: "block",
-                          fontFamily: SERIF,
-                          fontStyle: "italic",
-                          fontSize: "clamp(38px, 9vw, 72px)",
-                          fontWeight: 400,
-                          lineHeight: 0.95,
-                          letterSpacing: "-0.02em",
-                          color: "var(--terra)",
-                        }}
-                      >
-                        from chaos,
-                      </span>
-                      <span
-                        style={{
-                          display: "block",
-                          fontFamily: SERIF,
-                          fontSize: "clamp(38px, 9vw, 72px)",
-                          fontWeight: 400,
-                          lineHeight: 0.95,
-                          letterSpacing: "-0.015em",
-                          color: "var(--ink)",
-                          marginTop: 2,
-                        }}
-                      >
-                        to clarity.
-                      </span>
-                    </h1>
+                    <h1>Session summary</h1>
 
                     {session.name || session.ended_at ? (
                       <p style={{ ...monoLabel, fontSize: 11, marginTop: 14, lineHeight: 1.6 }}>
@@ -390,6 +360,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                         {session.ended_at ? dateFormatter.format(new Date(session.ended_at)) : null}
                       </p>
                     ) : null}
+                    <Link className="gameGold" href="/account">My games →</Link>
                   </div>
 
                   <motion.div
@@ -397,7 +368,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                     animate="show"
                     variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.1 } } }}
                     style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}
-                    className="lg:min-w-[420px]"
+                    className="gameStats"
                   >
                     <StatCard label="buy-ins" value={String(totalBuyIns)} />
                     <StatCard label="table bank" value={formatCurrency(tableBank)} />
@@ -408,10 +379,10 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                 {/* ── Settle up first on phones; right column on desktop ── */}
                 <div style={{ marginTop: 24 }} className="flex flex-col gap-8 lg:mt-8 lg:grid lg:grid-cols-[1.6fr_1fr] lg:items-start">
                   {/* ── Settle Up ── */}
-                  <section aria-labelledby="settle-up-heading" className="lg:col-start-2 lg:row-start-1">
+                  <section aria-labelledby="settle-up-heading" className="payments lg:col-start-2 lg:row-start-1">
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
                       <Eyebrow as="h2" id="settle-up-heading" soft style={{ color: "var(--ink-soft)" }}>
-                        settle up.
+                        Settle up
                       </Eyebrow>
                       {settlements && settlements.length > 0 ? (
                         <span style={monoLabel}>{plural(settlements.length, "payment")}</span>
@@ -428,7 +399,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                           padding: "14px 16px",
                         }}
                       >
-                        <p style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 24, lineHeight: 1.1, color: "var(--ink)" }}>
+                        <p style={{ fontFamily: SANS, fontSize: 24, lineHeight: 1.1, color: "var(--ink)" }}>
                           settle-up is on hold.
                         </p>
                         <p className="tnum" style={{ marginTop: 6, fontSize: 14, lineHeight: 1.55, color: "var(--ink-soft)" }}>
@@ -437,10 +408,10 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                         {host.isHost ? (
                           <Link
                             href={fixCountsHref}
-                            style={{ ...monoButton, marginTop: 12, border: "1px solid var(--terra)", color: "var(--terra)", textDecoration: "none" }}
+                            style={{ ...actionButton, marginTop: 12, border: "1px solid var(--terra)", color: "var(--terra)", textDecoration: "none" }}
                             className="hover:bg-[var(--terra)] hover:text-[var(--bg)]"
                           >
-                            fix the counts.
+                            Fix the counts
                           </Link>
                         ) : (
                           <p style={{ marginTop: 10, fontSize: 13, lineHeight: 1.5, color: "var(--ink-soft)" }}>
@@ -466,9 +437,9 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                       </div>
                     ) : everyoneEven ? (
                       <p style={{ marginTop: 12, fontSize: 16, color: "var(--ink)", lineHeight: 1.6 }}>
-                        <span style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 24 }}>everyone&apos;s even.</span>{" "}
+                        <span style={{ fontFamily: SANS, fontSize: 24 }}>everyone&apos;s even.</span>{" "}
                         <span style={{ color: "var(--ink-soft)" }}>No payments needed.</span>{" "}
-                        <span aria-hidden="true" style={{ fontFamily: SERIF, fontStyle: "italic", color: "var(--felt)" }}>
+                        <span aria-hidden="true" style={{ fontFamily: SANS, color: "var(--felt)" }}>
                           ♠
                         </span>
                       </p>
@@ -482,7 +453,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                               aria-pressed={view === option}
                               onClick={() => setView(option)}
                               style={{
-                                ...monoButton,
+                                ...actionButton,
                                 flex: "1 1 0",
                                 padding: "0 14px",
                                 border: "1px solid var(--rule-strong)",
@@ -509,7 +480,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                             >
                               {byPayer.map((payer) => (
                                 <div key={payer.id}>
-                                  <p style={{ ...monoLabel, marginBottom: 6 }}>{payer.name} pays.</p>
+                                  <p style={{ ...monoLabel, marginBottom: 6 }}>{payer.name} pays</p>
                                   <ul style={{ display: "flex", flexDirection: "column", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
                                     {payer.payments.map((payment) => (
                                       <PaymentRow key={payment.id} name={payment.name} amount={payment.amount} direction="to" />
@@ -529,7 +500,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                             >
                               {byReceiver.map((receiver) => (
                                 <div key={receiver.id}>
-                                  <p style={{ ...monoLabel, marginBottom: 6 }}>{receiver.name} receives.</p>
+                                  <p style={{ ...monoLabel, marginBottom: 6 }}>{receiver.name} receives</p>
                                   <ul style={{ display: "flex", flexDirection: "column", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
                                     {receiver.receipts.map((receipt) => (
                                       <PaymentRow key={receipt.id} name={receipt.name} amount={receipt.amount} direction="from" />
@@ -549,14 +520,14 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                         <button
                           type="button"
                           onClick={handleShare}
-                          style={{ ...monoButton, padding: "0 18px", border: "1px solid var(--felt)", color: "var(--felt)" }}
+                          style={{ ...actionButton, padding: "0 18px", border: "1px solid var(--felt)", color: "var(--felt)" }}
                           className="w-full sm:w-auto hover:bg-[var(--felt)] hover:text-[var(--bg)]"
                         >
                           {shareState === "shared"
                             ? "shared."
                             : shareState === "copied"
                               ? "copied — paste it in the group."
-                              : "share settlements."}
+                              : "Share settlements"}
                         </button>
                         <p className="sr-only" role="status" aria-live="polite">
                           {shareState === "shared" ? "Shared." : shareState === "copied" ? "Settlements copied." : ""}
@@ -576,7 +547,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                   >
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 12 }}>
                       <Eyebrow as="h2" id="standing-heading" soft>
-                        the standing.
+                        Standings
                       </Eyebrow>
                       <span style={monoLabel}>{plural(sortedPlayers.length, "player")}</span>
                     </div>
@@ -608,16 +579,16 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                             {/* Colored left accent bar */}
                             <div aria-hidden="true" style={{ width: 4, flexShrink: 0, background: resultColor }} />
 
-                            <div style={{ flex: 1, minWidth: 0, padding: "14px 16px" }}>
+                            <PlayerAvatar name={player.name} />
+                          <div className="standingBody">
                               <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                                     <p
                                       style={{
-                                        fontFamily: SERIF,
-                                        fontStyle: "italic",
-                                        fontSize: 24,
-                                        fontWeight: 400,
+                                        fontFamily: SANS,
+                                        fontSize: 19,
+                                        fontWeight: 650,
                                         lineHeight: 1.05,
                                         color: "var(--ink)",
                                         margin: 0,
@@ -649,7 +620,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                                   >
                                     {hasCount ? formatPnL(player.net) : "—"}
                                   </p>
-                                  <p style={{ ...monoLabel, fontSize: 9, margin: "4px 0 0" }}>net p&amp;l</p>
+                                  <p style={{ ...monoLabel, fontSize: 11, margin: "4px 0 0" }}>net p&amp;l</p>
                                 </div>
                               </div>
                             </div>
@@ -663,20 +634,20 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                         <Link
                           href={fixCountsHref}
                           style={{
-                            ...monoButton,
+                            ...actionButton,
                             border: "1px solid var(--rule-strong)",
                             color: "var(--ink-soft)",
                             textDecoration: "none",
                           }}
                           className="hover:border-[var(--ink)] hover:text-[var(--ink)]"
                         >
-                          edit values
+                          Edit results
                         </Link>
                       ) : host.access.mode === "viewer" ? (
                         <button
                           type="button"
                           onClick={() => setShowPinDialog(true)}
-                          style={{ ...monoButton, border: "1px solid var(--rule)", color: "var(--ink-mute)" }}
+                          style={{ ...actionButton, border: "1px solid var(--rule)", color: "var(--ink-mute)" }}
                           className="hover:border-[var(--ink)] hover:text-[var(--ink)]"
                         >
                           view only · host unlock
