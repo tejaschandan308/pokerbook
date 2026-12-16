@@ -4,6 +4,8 @@ On 16 December 2026 the owner approved the four game migrations and the account 
 
 On 16 December 2026 the owner approved private clubs after local tests. Migration 20261216173223_private_clubs.sql was applied and all 97 hosted catalog checks passed. Club table reads require accepted membership. Ordinary table links remain shareable. Avoid replaying earlier access policies over the club policies.
 
+The approved club invite migration 20261216181707_club_invite_links.sql passed all 102 hosted checks. Only owners can issue or revoke links. Anyone signed in with a profile can redeem a shared link within seven days. Removing a member also revokes the shared link.
+
 ## Why this exists
 
 On 12 Oct 2026 the owner supplied metadata query results from the hosted project. They are catalog results, not a reproduced exploit and not evidence that anyone misused anything:

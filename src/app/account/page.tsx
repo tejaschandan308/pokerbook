@@ -219,6 +219,11 @@ function Dashboard() {
       setPerson(profile.data ?? undefined);
       setHandle(profile.data?.handle ?? null);
       if (!profile.data) return;
+      if (new URLSearchParams(location.search).get("next") === "invite") {
+        const token = sessionStorage.getItem("pokerbook.invite");
+        location.replace(token ? "/invite#" + encodeURIComponent(token) : "/invite");
+        return;
+      }
       if (new URLSearchParams(location.search).get("next") === "clubs") {
         location.replace("/clubs");
         return;

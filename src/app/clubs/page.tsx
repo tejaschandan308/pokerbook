@@ -7,6 +7,7 @@ import { createSession } from "@/lib/create-session";
 import { generateSessionCode } from "@/lib/session-links";
 import { storePin } from "@/lib/pin-auth";
 import { formatCurrency } from "@/lib/format";
+import { ShareLink } from "./share-link";
 import "./clubs.css";
 
 type Club = { id: string; name: string; owner: string | null; accepted: boolean };
@@ -484,7 +485,7 @@ export default function Clubs() {
                     ) : owner ? (
                       <button
                         onClick={() =>
-                          confirm("Remove @" + handle + " from this club?") &&
+                          confirm("Remove @" + handle + " from this club? This will also revoke the shared invite link.") &&
                           action("remove", { handle })
                         }
                       >
@@ -507,6 +508,8 @@ export default function Clubs() {
               {owner && (
                 <section className="clubBox">
                   <h2>Invite friends</h2>
+                  <ShareLink key={info.members.map(m => m.handle).join(",")} club={club!.id} name={club!.name} />
+                  <strong>Invite by handle</strong>
                   <p>
                     Mutual friends receive an invitation in Clubs.{" "}
                     <a href="/account">Manage friends →</a>

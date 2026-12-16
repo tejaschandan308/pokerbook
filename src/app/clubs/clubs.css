@@ -161,3 +161,16 @@
     font-size: 14px;
   }
 }
+
+
+.clubShare {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 12px 0 20px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.clubShare p button { text-decoration: underline; text-underline-offset: 3px; }
+.clubShare .solid { background: #116446; }
+.clubShare .solid:hover { background: #09452f; }

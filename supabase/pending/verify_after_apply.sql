@@ -38,6 +38,7 @@ fn AS (
   -- Once present, check each account RPC's owner, search path and exact grants.
   SELECT a.sig, to_regprocedure(a.sig)
   FROM (VALUES
+    ('public.pb_invite_link(text,uuid,uuid)', 'private.pb_invite_links'),
     ('public.pb_can_view(uuid)', 'private.pb_clubs'),
     ('public.pb_clubs_home()', 'private.pb_clubs'),
     ('public.pb_club_details(uuid)', 'private.pb_clubs'),
@@ -109,7 +110,7 @@ checks AS (
   UNION ALL
   SELECT 'EXECUTE: expected API roles only, PUBLIC no: ' || fn.sig,
          COALESCE((SELECT (has_function_privilege('anon', p.oid, 'EXECUTE')
-                            = (fn.sig NOT IN ('public.pb_clubs_home()', 'public.pb_club_details(uuid)', 'public.pb_club_action(text,uuid,jsonb)', 'public.pb_start_club_game(uuid,uuid,timestamp with time zone,text,integer,text,text,jsonb)', 'public.pb_board()', 'public.pb_profile_cards()', 'public.pb_join_table(uuid,text,uuid)')))
+                            = (fn.sig NOT IN ('public.pb_invite_link(text,uuid,uuid)', 'public.pb_clubs_home()', 'public.pb_club_details(uuid)', 'public.pb_club_action(text,uuid,jsonb)', 'public.pb_start_club_game(uuid,uuid,timestamp with time zone,text,integer,text,text,jsonb)', 'public.pb_board()', 'public.pb_profile_cards()', 'public.pb_join_table(uuid,text,uuid)')))
                       AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
                       AND NOT EXISTS (SELECT 1 FROM aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a WHERE a.grantee = 0)
                    FROM pg_proc p WHERE p.oid = fn.oid), false)
