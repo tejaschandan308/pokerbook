@@ -241,7 +241,11 @@ function PlayerCard({
               }}
               className="enabled:hover:bg-[var(--ink)] enabled:hover:text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-35"
             >
-              {pendingDelta === -1 ? <span className="is-pending">…</span> : <span aria-hidden="true">−</span>}
+              {pendingDelta === -1 ? (
+                <span className="is-pending">…</span>
+              ) : (
+                <span aria-hidden="true">−</span>
+              )}
             </button>
             <button
               type="button"
@@ -254,7 +258,7 @@ function PlayerCard({
                 border: "1px solid var(--terra)",
                 minWidth: 112,
                 background: "var(--terra)",
-                color: "white",
+                color: "var(--bg)",
               }}
               className="enabled:hover:bg-[var(--terra)] enabled:hover:text-[var(--bg)] disabled:cursor-wait disabled:opacity-60"
             >
@@ -265,7 +269,11 @@ function PlayerCard({
       </div>
 
       {error ? (
-        <p id={errorId} role="alert" style={{ marginTop: 10, fontSize: 13, lineHeight: 1.4, color: "var(--terra)" }}>
+        <p
+          id={errorId}
+          role="alert"
+          style={{ marginTop: 10, fontSize: 13, lineHeight: 1.4, color: "var(--terra)" }}
+        >
           {error}
         </p>
       ) : null}
@@ -337,7 +345,10 @@ export function SessionView({ sessionId }: { sessionId: string }) {
       if (isInvalidPinError(error)) {
         pinRejected();
       } else {
-        setPlayerErrors((e) => ({ ...e, [player.id]: "Didn't save. Check your connection and try again." }));
+        setPlayerErrors((e) => ({
+          ...e,
+          [player.id]: "Didn't save. Check your connection and try again.",
+        }));
         setAnnouncement(`Buy-in for ${player.name} didn't save.`);
       }
       void live.refresh();
@@ -357,7 +368,10 @@ export function SessionView({ sessionId }: { sessionId: string }) {
 
   async function addPlayer() {
     if (!supabase || isAddingPlayer) return;
-    const problem = findNameProblem(newPlayerName, players.map((p) => p.name));
+    const problem = findNameProblem(
+      newPlayerName,
+      players.map((p) => p.name),
+    );
     if (problem) {
       setAddPlayerError(NAME_PROBLEM_MESSAGES[problem]);
       return;
@@ -456,8 +470,6 @@ export function SessionView({ sessionId }: { sessionId: string }) {
         overflowX: "hidden",
       }}
     >
-
-
       <p className="sr-only" role="status" aria-live="polite">
         {announcement}
       </p>
@@ -488,7 +500,12 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               setDeleteError("");
             }}
             disabled={isDeletingPlayer}
-            style={{ ...actionButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
+            style={{
+              ...actionButton,
+              flex: 1,
+              border: "1px solid var(--rule)",
+              color: "var(--ink-soft)",
+            }}
             className="hover:border-[var(--terra)] hover:text-[var(--ink)] disabled:opacity-50"
           >
             Keep
@@ -497,7 +514,13 @@ export function SessionView({ sessionId }: { sessionId: string }) {
             type="button"
             onClick={deletePlayer}
             disabled={isDeletingPlayer}
-            style={{ ...actionButton, flex: 1, border: "1px solid var(--terra)", background: "var(--terra)", color: "var(--bg)" }}
+            style={{
+              ...actionButton,
+              flex: 1,
+              border: "1px solid var(--terra)",
+              background: "var(--terra)",
+              color: "var(--bg)",
+            }}
             className="enabled:hover:bg-transparent enabled:hover:text-[var(--terra)] disabled:cursor-wait disabled:opacity-50"
           >
             {isDeletingPlayer ? "removing..." : "Remove"}
@@ -509,7 +532,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
         style={{
           position: "relative",
           zIndex: 1,
-          maxWidth: 1112,
+          maxWidth: 1232,
           margin: "0 auto",
           padding: "0 16px calc(64px + env(safe-area-inset-bottom))",
         }}
@@ -554,7 +577,12 @@ export function SessionView({ sessionId }: { sessionId: string }) {
             headline="couldn't load this one."
             body="Pokerbook couldn't reach the table. Check your connection and try again."
             action={
-              <button type="button" onClick={() => void live.refresh()} className="btn-ghost-felt" style={{ minHeight: 44 }}>
+              <button
+                type="button"
+                onClick={() => void live.refresh()}
+                className="btn-ghost-felt"
+                style={{ minHeight: 44 }}
+              >
                 Try again
               </button>
             }
@@ -564,7 +592,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
         {loadState === "ready" && session ? (
           <div style={{ paddingTop: 24 }}>
             {/* ── Page header ── */}
-            <header className="gameBanner">
+            <header className="gameBanner liveHeader">
               <div style={{ minWidth: 0 }}>
                 <p
                   style={{
@@ -595,34 +623,39 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                   }}
                 >
                   <span style={{ color: sessionSync.color }}>{sessionSync.text}</span>
-                  <span aria-hidden="true" style={{ color: "var(--ink-mute)" }}>·</span>
+                  <span aria-hidden="true" style={{ color: "var(--ink-mute)" }}>
+                    ·
+                  </span>
                   <span style={{ color: "var(--ink-soft)" }}>{players.length} at the table</span>
                 </p>
 
-                <button
-                  type="button"
-                  onClick={copyLink}
-                  className="gameGold"
-                >
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 13 13"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M4.5 1H2a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8.5" />
-                    <path d="M7.5 1H12v4.5" />
-                    <path d="M12 1L6 7" />
-                  </svg>
-                  {copyState === "copied" ? "Link copied" : "Copy invite link"}
-                </button>
+                <div className="inviteStrip">
+                  <button type="button" onClick={copyLink} className="gameGold">
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 13 13"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4.5 1H2a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8.5" />
+                      <path d="M7.5 1H12v4.5" />
+                      <path d="M12 1L6 7" />
+                    </svg>
+                    {copyState === "copied" ? "Link copied" : "Copy invite link"}
+                  </button>
+                  {session.short_code && <code aria-label="Table code">{session.short_code}</code>}
+                </div>
                 {copyState === "failed" ? (
-                  <CopyFallback label="invite link" text={shareUrl} onDismiss={() => setCopyState("idle")} />
+                  <CopyFallback
+                    label="invite link"
+                    text={shareUrl}
+                    onDismiss={() => setCopyState("idle")}
+                  />
                 ) : null}
               </div>
 
@@ -662,21 +695,43 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 }}
               >
                 <div style={{ minWidth: 0, flex: "1 1 200px" }}>
-                  <p style={{ ...monoLabel, color: "var(--ink-soft)", display: "flex", alignItems: "center", gap: 6 }}>
-                    <svg width="10" height="12" viewBox="0 0 10 12" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+                  <p
+                    style={{
+                      ...monoLabel,
+                      color: "var(--ink-soft)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <svg
+                      width="10"
+                      height="12"
+                      viewBox="0 0 10 12"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.3"
+                      aria-hidden="true"
+                    >
                       <rect x="0.65" y="5.15" width="8.7" height="6.2" />
                       <path d="M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5" />
                     </svg>
                     view only
                   </p>
-                  <p style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45, color: "var(--ink-soft)" }}>{viewOnlyNote}</p>
+                  <p style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45, color: "var(--ink-soft)" }}>
+                    {viewOnlyNote}
+                  </p>
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {host.access.reason === "check-failed" ? (
                     <button
                       type="button"
                       onClick={() => void host.retry()}
-                      style={{ ...actionButton, border: "1px solid var(--rule-strong)", color: "var(--ink-soft)" }}
+                      style={{
+                        ...actionButton,
+                        border: "1px solid var(--rule-strong)",
+                        color: "var(--ink-soft)",
+                      }}
                       className="hover:border-[var(--ink)] hover:text-[var(--ink)]"
                     >
                       Retry
@@ -700,7 +755,23 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               </p>
             ) : null}
 
-            <h2 className="listTitle">Players <span>{players.length}</span></h2>
+            {players.length > 0 && (
+              <LiveFelt
+                players={players}
+                price={session.buy_in_amount}
+                bank={tableBank}
+                canEdit={isHost}
+                pending={pending}
+                errors={playerErrors}
+                add={(id) => {
+                  const player = players.find((p) => p.id === id);
+                  if (player) void adjustBuyIn(player, 1);
+                }}
+              />
+            )}
+            <h2 className="listTitle">
+              Players <span>{players.length}</span>
+            </h2>
             <motion.div
               variants={containerVariants(0.06, 0.3)}
               initial="hidden"
@@ -766,10 +837,15 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                     }}
                     className="hover:border-[var(--ink-mute)] hover:bg-[var(--bg-elev)]"
                   >
-                    <span aria-hidden="true" style={{ fontSize: 28, fontWeight: 300, color: "var(--ink-soft)" }}>
+                    <span
+                      aria-hidden="true"
+                      style={{ fontSize: 28, fontWeight: 300, color: "var(--ink-soft)" }}
+                    >
                       +
                     </span>
-                    <span style={{ ...monoLabel, marginTop: 6, color: "var(--ink-soft)" }}>Add player</span>
+                    <span style={{ ...monoLabel, marginTop: 6, color: "var(--ink-soft)" }}>
+                      Add player
+                    </span>
                   </motion.button>
                 ) : null}
 
@@ -781,7 +857,12 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                       event.preventDefault();
                       void addPlayer();
                     }}
-                    style={{ minWidth: 0, border: "1px solid var(--rule)", background: "var(--bg-card)", padding: 16 }}
+                    style={{
+                      minWidth: 0,
+                      border: "1px solid var(--rule)",
+                      background: "var(--bg-card)",
+                      padding: 16,
+                    }}
                   >
                     <label htmlFor={addInputId} style={monoLabel}>
                       New player
@@ -819,7 +900,11 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                       className="placeholder:text-[var(--ink-mute)]/60 focus:border-[var(--ink)]"
                     />
                     {addPlayerError ? (
-                      <p id={addErrorId} role="alert" style={{ marginTop: 6, fontSize: 13, color: "var(--terra)" }}>
+                      <p
+                        id={addErrorId}
+                        role="alert"
+                        style={{ marginTop: 6, fontSize: 13, color: "var(--terra)" }}
+                      >
                         {addPlayerError}
                       </p>
                     ) : null}
@@ -827,7 +912,12 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                       <button
                         type="button"
                         onClick={closeAddForm}
-                        style={{ ...actionButton, flex: 1, border: "1px solid var(--rule)", color: "var(--ink-soft)" }}
+                        style={{
+                          ...actionButton,
+                          flex: 1,
+                          border: "1px solid var(--rule)",
+                          color: "var(--ink-soft)",
+                        }}
                         className="hover:border-[var(--terra)] hover:text-[var(--ink)]"
                       >
                         Cancel
@@ -835,7 +925,12 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                       <button
                         type="submit"
                         disabled={!newPlayerName.trim() || isAddingPlayer}
-                        style={{ ...actionButton, flex: 1, border: "1px solid var(--felt)", color: "var(--felt)" }}
+                        style={{
+                          ...actionButton,
+                          flex: 1,
+                          border: "1px solid var(--felt)",
+                          color: "var(--felt)",
+                        }}
                         className="enabled:hover:bg-[var(--felt)] enabled:hover:text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {isAddingPlayer ? "adding..." : "Add"}
@@ -849,11 +944,18 @@ export function SessionView({ sessionId }: { sessionId: string }) {
             {/* End session footer */}
             {isHost ? (
               <div className="finishCard">
-                <div style={{ display: "grid", gap: 14 }} className="sm:grid-cols-[1fr_auto] sm:items-center">
+                <div
+                  style={{ display: "grid", gap: 14 }}
+                  className="sm:grid-cols-[1fr_auto] sm:items-center"
+                >
                   <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--ink-soft)", maxWidth: 480 }}>
                     <strong>Ready to settle?</strong> Count each player’s chips before closing the table.
                   </p>
-                  <Link href={`/session/${sessionId}/end`} className="btn-terra" style={{ minHeight: 48 }}>
+                  <Link
+                    href={`/session/${sessionId}/end`}
+                    className="btn-terra"
+                    style={{ minHeight: 48 }}
+                  >
                     End session
                   </Link>
                 </div>
@@ -863,5 +965,110 @@ export function SessionView({ sessionId }: { sessionId: string }) {
         ) : null}
       </div>
     </main>
+  );
+}
+
+function LiveFelt({
+  players,
+  price,
+  bank,
+  canEdit,
+  pending,
+  errors,
+  add,
+}: {
+  players: { id: string; name: string; total_buy_ins: number }[];
+  price: number;
+  bank: number;
+  canEdit: boolean;
+  pending: Record<string, number | null | undefined>;
+  errors: Record<string, string | undefined | null>;
+  add: (id: string) => void;
+}) {
+  const [selected, setSelected] = useState("");
+  const player = players.find((p) => p.id === selected) ?? players[0];
+  const n = players.length;
+  const top = Math.ceil((n - 2) / 2);
+  const bottom = n - 2 - top;
+  return (
+    <div className="feltZone">
+      <div className="ovalStage">
+        <div className="ovalRail">
+          <div className="feltValue">
+            <span>Table bank</span>
+            <strong>{formatCurrency(bank)}</strong>
+            <small>♠　♥　♦　♣</small>
+          </div>
+        </div>
+        {players.map((p, i) => {
+          const side = i === 0 || i === n - 1;
+          const upper = i <= top;
+          const x = side
+            ? i === 0
+              ? 10
+              : 90
+            : upper
+              ? 50 + (i - (top + 1) / 2) * 22
+              : 50 + (i - top - (bottom + 1) / 2) * 22;
+          const y = side ? 50 : upper ? 12 : 88;
+          return (
+            <button
+              type="button"
+              key={p.id}
+              className="ovalPlayer"
+              aria-pressed={player.id === p.id}
+              title={p.name}
+              aria-label={"Select seat " + p.name}
+              style={{ left: x + "%", top: y + "%" }}
+              onClick={() => setSelected(p.id)}
+            >
+              <div
+                className="feltChips"
+                aria-hidden="true"
+                data-side={side ? (i === 0 ? "left" : "right") : upper ? "top" : "bottom"}
+              >
+                {Array.from({ length: Math.min(3, p.total_buy_ins) }, (_, j) => (
+                  <i key={j} />
+                ))}
+              </div>
+              <span>{p.name.replace(/^@/, "").slice(0, 1).toUpperCase()}</span>
+              <div>
+                <b>{p.name}</b>
+                <small>{formatCurrency(price * p.total_buy_ins)}</small>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <aside className="quickSeat">
+        <small>{canEdit ? "Quick buy-in" : "Seat details"}</small>
+        <h2>{player.name}</h2>
+        <dl>
+          {[
+            ["Buy-ins", player.total_buy_ins],
+            ["Rebuys", player.total_buy_ins - 1],
+            ["Total in", formatCurrency(price * player.total_buy_ins)],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {canEdit ? (
+          <button
+            type="button"
+            disabled={!!pending[player.id]}
+            onClick={() => add(player.id)}
+            className="solid"
+          >
+            {pending[player.id] ? "Updating…" : "+ Add " + formatCurrency(price)}
+          </button>
+        ) : (
+          <p>Select a seat to see its buy-ins.</p>
+        )}
+        {errors[player.id] && <p role="alert">{errors[player.id]}</p>}
+      </aside>
+    </div>
   );
 }

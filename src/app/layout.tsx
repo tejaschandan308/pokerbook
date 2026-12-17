@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
-import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Geist, Fraunces, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 import "./account/club.css";
 import "./desk.css";
 import "./inner.css";
+import "./felt.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });
 
-const instrumentSerif = Instrument_Serif({
+const instrumentSerif = Fraunces({
   variable: "--font-instrument-serif",
   subsets: ["latin"],
-  weight: "400",
+  weight: "variable",
+  axes: ["opsz"],
   style: ["normal", "italic"],
 });
 

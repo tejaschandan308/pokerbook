@@ -829,7 +829,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
           style={{
             position: "fixed",
             bottom: 0,
-            left: 0,
+            left: "var(--rail, 0px)",
             right: 0,
             zIndex: 10,
             borderTop: "1px solid var(--rule)",

@@ -30,9 +30,16 @@ function Trend({ results }: { results: number[] }) {
         preserveAspectRatio="none"
       >
         <line x1="0" x2="300" y1={y(0)} y2={y(0)} stroke="#bad9cc" strokeDasharray="4 4" />
+        <defs>
+          <linearGradient id="netArea" x2="0" y2="1">
+            <stop stopColor="#56d99a" stopOpacity=".45" />
+            <stop offset="1" stopColor="#56d99a" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={`M0 84 L${points} L300 84Z`} fill="url(#netArea)" />
         <polyline
           points={points}
-          stroke="#ffda86"
+          stroke="#74dea5"
           strokeWidth="3"
           strokeLinejoin="round"
           fill="none"

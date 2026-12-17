@@ -197,7 +197,9 @@ export default function Clubs() {
                   (info!.members.length === 1 ? "" : "s") +
                   " · " +
                   (club.owner ? "Hosted by @" + club.owner : "Host unavailable")
-                : "Bring your regulars together for private games and a shared leaderboard."}
+                : home
+                  ? "Your private tables, schedules and standings."
+                  : "Sign in to create a club or accept an invitation."}
             </p>
           </div>
           {home ? (
@@ -219,6 +221,22 @@ export default function Clubs() {
             </a>
           ) : null}
         </section>
+        {home === null && (
+          <section className="clubGuide">
+            <div className="clubDeck" aria-hidden="true" />
+            <div>
+              <h2>Play with your regulars</h2>
+              <dl>
+                <dt>Private invites</dt>
+                <dd>Share a seven-day link on WhatsApp or invite friends by handle.</dd>
+                <dt>Recurring games</dt>
+                <dd>Schedule a table weekly or every other week.</dd>
+                <dt>Club standings</dt>
+                <dd>Follow wins and games played across finished tables.</dd>
+              </dl>
+            </div>
+          </section>
+        )}
         {home === undefined && !error && <p>Loading clubs…</p>}
         {info && (
           <div className="clubTabs">
@@ -361,6 +379,9 @@ export default function Clubs() {
                 <h2>My clubs</h2>
                 {joined.map((c) => (
                   <a className="clubRow" href={url(c.id)} key={c.id}>
+                    <span className="clubStamp" aria-hidden="true">
+                      {c.name.slice(0, 1).toUpperCase()}
+                    </span>
                     <div>
                       <strong>{c.name}</strong>
                       <p>{home.handle === c.owner ? "Owner" : "Member"}</p>
@@ -464,11 +485,7 @@ export default function Clubs() {
                 </section>
                 <section className="clubBox">
                   <h2>Past games</h2>
-                  {history.length ? (
-                    games(history)
-                  ) : (
-                    <p>Finished tables and results will appear here.</p>
-                  )}
+                  {history.length ? games(history) : <p>Finished tables and results will appear here.</p>}
                 </section>
               </div>
             </>
@@ -485,8 +502,11 @@ export default function Clubs() {
                     ) : owner ? (
                       <button
                         onClick={() =>
-                          confirm("Remove @" + handle + " from this club? This will also revoke the shared invite link.") &&
-                          action("remove", { handle })
+                          confirm(
+                            "Remove @" +
+                              handle +
+                              " from this club? This will also revoke the shared invite link.",
+                          ) && action("remove", { handle })
                         }
                       >
                         Remove
@@ -508,11 +528,14 @@ export default function Clubs() {
               {owner && (
                 <section className="clubBox">
                   <h2>Invite friends</h2>
-                  <ShareLink key={info.members.map(m => m.handle).join(",")} club={club!.id} name={club!.name} />
+                  <ShareLink
+                    key={info.members.map((m) => m.handle).join(",")}
+                    club={club!.id}
+                    name={club!.name}
+                  />
                   <strong>Invite by handle</strong>
                   <p>
-                    Mutual friends receive an invitation in Clubs.{" "}
-                    <a href="/account">Manage friends →</a>
+                    Mutual friends receive an invitation in Clubs. <a href="/account">Manage friends →</a>
                   </p>
                   {friends.map((handle) => (
                     <div className="clubRow" key={handle}>
