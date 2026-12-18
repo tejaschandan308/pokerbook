@@ -330,7 +330,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
 
   return (
     <>
-      <main
+      <main className="ledger ledgerCount"
         style={{
           background: "var(--bg)",
           color: "var(--ink)",

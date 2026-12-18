@@ -6,6 +6,7 @@ import "./account/club.css";
 import "./desk.css";
 import "./inner.css";
 import "./felt.css";
+import "./ledger.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

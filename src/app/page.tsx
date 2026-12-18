@@ -146,22 +146,16 @@ export default function Home() {
     }
   }
   return (
-    <main className="desk">
+    <main className="desk ledger ledgerHome">
       <Nav />
       <div className="wrap room">
-        <header className="roomTitle">
-          <h1>Game room</h1>
-          <Link href="/clubs">
-            My clubs <span>↗</span>
-          </Link>
-        </header>
         <div className="roomGrid">
           <section className="hostMat">
-            <div className="deckArt" aria-hidden="true" />
-            <h2>Host a game</h2>
-            <p>Set a buy-in and invite players to your table.</p>
+            <p className="ledgerKicker"><span aria-hidden="true" /> Poker with friends</p>
+            <h1>Game night.</h1>
+            <p>Track buy-ins as you play. See who pays whom at the end.</p>
             <Link href="/new" className="solid">
-              ＋ New session
+              Start a game <span aria-hidden="true">→</span>
             </Link>
           </section>
           <section className="joinDesk">
@@ -195,10 +189,11 @@ export default function Home() {
                 {busy ? "Joining…" : "Join →"}
               </button>
             </form>
-            {notice && <p role="status">{notice}</p>}
+            {notice && <p className="ledgerError" role="status">{notice}</p>}
           </section>
         </div>
         <LinkedTables />
+        <footer className="ledgerExtras"><Link href="/practice">Practice hands →</Link></footer>
       </div>
     </main>
   );

@@ -280,7 +280,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
         : "These numbers can't be settled yet.";
 
   return (
-    <main style={{ minHeight: "100dvh", background: "var(--bg)", color: "var(--ink)", overflowX: "hidden" }}>
+    <main className="ledger ledgerSummary" style={{ minHeight: "100dvh", background: "var(--bg)", color: "var(--ink)", overflowX: "hidden" }}>
       <PinDialog
         open={showPinDialog}
         onClose={() => setShowPinDialog(false)}

@@ -4,7 +4,6 @@ import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { formatCurrency } from "@/lib/format";
 import { storePin } from "@/lib/pin-auth";
 import { generateSessionCode } from "@/lib/session-links";
 import { createSession } from "@/lib/create-session";
@@ -30,12 +29,12 @@ type CreatedSession = {
 
 /* ─── Shared style constants ─────────────────────────────────────────────── */
 
-const labelStyle = "font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-mute)]";
+const labelStyle = "ledgerLabel";
 
 const inputStyle =
   "h-12 w-full border border-[var(--rule)] bg-[var(--bg-elev)] px-3 text-base text-[var(--ink)] outline-none transition placeholder:text-[var(--ink-mute)]/60 focus:border-[var(--ink)]";
 
-const errorStyle = "mt-2 text-sm text-[var(--terra)]";
+const errorStyle = "ledgerError mt-2";
 
 /* ─── Component ──────────────────────────────────────────────────────────── */
 
@@ -248,22 +247,107 @@ export function NewSessionForm() {
       <header className="pageBand">
         <div>
           <small>Host a game</small>
-          <h1>New session</h1>
-          <p>Everyone starts with one buy-in. You can add players during the game.</p>
-        </div>
-        <div className="openingBank">
-          <small>Starting bank</small>
-          <strong>
-            {Number.isSafeInteger(Number(buyInAmount)) && Number(buyInAmount) > 0
-              ? formatCurrency(filledPlayerCount * Number(buyInAmount))
-              : "—"}
-          </strong>
-          <span>
-            {filledPlayerCount} of {MAX_PLAYERS} seats filled
-          </span>
+          <h1>Set the table.</h1>
+          <p>Everyone starts with one buy-in. You can add players as they arrive.</p>
         </div>
       </header>
       <div className="setupGrid">
+        <section className="sheet roster">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="players-label">Players</h2>
+            <span className={`${labelStyle} tnum`}>
+              {filledPlayerCount}/{players.length} named
+            </span>
+          </div>
+
+          <p className="mt-2">
+            Add your friends. Use their @handle if they have Pokerbook.
+          </p>
+          {mySeat &&
+            filledPlayerCount < MAX_PLAYERS &&
+            !players.some((p) => p.trim().toLowerCase() === mySeat) && (
+              <button
+                className="outlineBtn mt-3"
+                type="button"
+                onClick={() => {
+                  const empty = players.findIndex((p) => !p.trim());
+                  if (empty >= 0) updatePlayerName(empty, mySeat);
+                  else {
+                    setPlayers([...players, mySeat]);
+                    clearPlayerErrors();
+                  }
+                }}
+              >
+                Seat me as {mySeat}
+              </button>
+            )}
+          <div className="mt-3 space-y-3" role="group" aria-labelledby="players-label">
+            {players.map((player, index) => {
+              const rowProblem = errors.playerRows?.[index] ?? null;
+              return (
+                <div key={index}>
+                  <div className="flex items-center gap-2">
+                    <span className="seatNumber" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <input
+                      id={`player-name-${index}`}
+                      aria-label={`player ${index + 1} name`}
+                      aria-invalid={rowProblem ? true : undefined}
+                      aria-describedby={rowProblem ? `player-name-error-${index}` : undefined}
+                      type="text"
+                      autoComplete="off"
+                      maxLength={MAX_PLAYER_NAME_LENGTH}
+                      value={player}
+                      onChange={(event) => updatePlayerName(index, event.target.value)}
+                      placeholder={`Player ${index + 1} or @handle`}
+                      className={`min-w-0 flex-1 ${inputStyle} ${rowProblem ? "border-[var(--terra)]" : ""}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removePlayer(index)}
+                      disabled={players.length <= MIN_PLAYERS}
+                      aria-label={`remove player ${index + 1}`}
+                      className="flex h-12 w-11 shrink-0 items-center justify-center text-[var(--ink-mute)] transition enabled:hover:text-[var(--terra)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 10 10"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M1 1L9 9M9 1L1 9" />
+                      </svg>
+                    </button>
+                  </div>
+                  {rowProblem ? (
+                    <p id={`player-name-error-${index}`} className="ledgerError mt-1.5">
+                      {NAME_PROBLEM_MESSAGES[rowProblem]}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+
+          {errors.players ? (
+            <p role="alert" className={errorStyle}>
+              {errors.players}
+            </p>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={addPlayer}
+            disabled={!canAddPlayer}
+            className="mt-4 h-12 w-full border border-[var(--felt)] px-4 font-mono text-xs uppercase tracking-[0.12em] text-[var(--felt)] transition enabled:hover:bg-[var(--felt)] enabled:hover:text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {canAddPlayer ? "Add player" : `${MAX_PLAYERS} players max.`}
+          </button>
+        </section>
         <section className="sheet space-y-5">
           <h2>Table details</h2>
 
@@ -373,8 +457,7 @@ export function NewSessionForm() {
               </button>
             </div>
             <p id="host-pin-hint" className={`mt-1.5 leading-5 ${labelStyle}`}>
-              Only share the PIN with people who can edit the table. Everyone else can follow along with
-              the link.
+              Set a 4-digit PIN to edit the table. Friends can follow with the invite link.
             </p>
             {errors.pin ? (
               <p id="host-pin-error" className={errorStyle}>
@@ -382,103 +465,6 @@ export function NewSessionForm() {
               </p>
             ) : null}
           </div>
-        </section>
-        <section className="sheet roster">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="players-label">Players</h2>
-            <span className={`${labelStyle} tnum`}>
-              {filledPlayerCount}/{players.length} named
-            </span>
-          </div>
-
-          <p className="mt-2">
-            Use @handles for automatic tracking when players join. For plain names, confirm seat requests
-            during the game.
-          </p>
-          {mySeat &&
-            filledPlayerCount < MAX_PLAYERS &&
-            !players.some((p) => p.trim().toLowerCase() === mySeat) && (
-              <button
-                className="outlineBtn mt-3"
-                type="button"
-                onClick={() => {
-                  const empty = players.findIndex((p) => !p.trim());
-                  if (empty >= 0) updatePlayerName(empty, mySeat);
-                  else {
-                    setPlayers([...players, mySeat]);
-                    clearPlayerErrors();
-                  }
-                }}
-              >
-                Seat me as {mySeat}
-              </button>
-            )}
-          <div className="mt-3 space-y-3" role="group" aria-labelledby="players-label">
-            {players.map((player, index) => {
-              const rowProblem = errors.playerRows?.[index] ?? null;
-              return (
-                <div key={index}>
-                  <div className="flex items-center gap-2">
-                    <span className="seatNumber" aria-hidden="true">
-                      {index + 1}
-                    </span>
-                    <input
-                      id={`player-name-${index}`}
-                      aria-label={`player ${index + 1} name`}
-                      aria-invalid={rowProblem ? true : undefined}
-                      aria-describedby={rowProblem ? `player-name-error-${index}` : undefined}
-                      type="text"
-                      autoComplete="off"
-                      maxLength={MAX_PLAYER_NAME_LENGTH}
-                      value={player}
-                      onChange={(event) => updatePlayerName(index, event.target.value)}
-                      placeholder={`Player ${index + 1} or @handle`}
-                      className={`min-w-0 flex-1 ${inputStyle} ${rowProblem ? "border-[var(--terra)]" : ""}`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removePlayer(index)}
-                      disabled={players.length <= MIN_PLAYERS}
-                      aria-label={`remove player ${index + 1}`}
-                      className="flex h-12 w-11 shrink-0 items-center justify-center text-[var(--ink-mute)] transition enabled:hover:text-[var(--terra)] disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <svg
-                        width="10"
-                        height="10"
-                        viewBox="0 0 10 10"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M1 1L9 9M9 1L1 9" />
-                      </svg>
-                    </button>
-                  </div>
-                  {rowProblem ? (
-                    <p id={`player-name-error-${index}`} className="mt-1.5 text-sm text-[var(--terra)]">
-                      {NAME_PROBLEM_MESSAGES[rowProblem]}
-                    </p>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-
-          {errors.players ? (
-            <p role="alert" className={errorStyle}>
-              {errors.players}
-            </p>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={addPlayer}
-            disabled={!canAddPlayer}
-            className="mt-4 h-12 w-full border border-[var(--felt)] px-4 font-mono text-xs uppercase tracking-[0.12em] text-[var(--felt)] transition enabled:hover:bg-[var(--felt)] enabled:hover:text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {canAddPlayer ? "Add player" : `${MAX_PLAYERS} players max.`}
-          </button>
         </section>
       </div>
 
@@ -488,6 +474,7 @@ export function NewSessionForm() {
         </p>
       ) : null}
 
+      <div className="ledgerStartBar">
       <button
         type="submit"
         disabled={isSubmitting}
@@ -495,6 +482,7 @@ export function NewSessionForm() {
       >
         {isSubmitting ? "starting..." : "Start session"}
       </button>
+      </div>
     </form>
   );
 }

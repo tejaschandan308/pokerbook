@@ -20,8 +20,7 @@ import { CopyFallback } from "@/components/ui/copy-fallback";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { PageMessage } from "@/components/ui/page-message";
 import { PinDialog } from "@/components/ui/pin-dialog";
-import { StatCard } from "@/components/ui/stat-card";
-import { MONO, SANS, alertBox, actionButton, monoLabel } from "@/components/ui/styles";
+import { MONO, alertBox, actionButton, monoLabel } from "@/components/ui/styles";
 
 const MAX_PLAYERS = 10;
 
@@ -41,42 +40,6 @@ const cardVariants = {
   show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.4, ease } },
   exit: { opacity: 0, scale: 0.93, transition: { duration: 0.2 } },
 };
-
-function containerVariants(stagger = 0.07, delay = 0.1) {
-  return {
-    hidden: {},
-    show: { transition: { staggerChildren: stagger, delayChildren: delay } },
-  };
-}
-
-/* ─── Chip dots ──────────────────────────────────────────────────────────── */
-
-const CHIP_COLORS = ["var(--chip-a)", "var(--chip-b)", "var(--chip-d)"];
-
-function ChipDots({ count }: { count: number }) {
-  return (
-    <div aria-hidden="true" style={{ display: "flex", flexWrap: "wrap", gap: 5, minWidth: 0 }}>
-      <AnimatePresence initial={false}>
-        {Array.from({ length: count }).map((_, i) => (
-          <motion.div
-            key={i}
-            initial={i === count - 1 ? { opacity: 0, scale: 0 } : false}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0 }}
-            transition={{ duration: 0.25, ease: [0.34, 1.56, 0.64, 1] }}
-            style={{
-              width: 9,
-              height: 9,
-              borderRadius: "50%",
-              background: CHIP_COLORS[i % CHIP_COLORS.length],
-              flexShrink: 0,
-            }}
-          />
-        ))}
-      </AnimatePresence>
-    </div>
-  );
-}
 
 /* ─── Sync label ─────────────────────────────────────────────────────────── */
 
@@ -117,167 +80,42 @@ function PlayerCard({
   const isPending = pendingDelta !== null;
 
   return (
-    <motion.article
-      layout
-      variants={cardVariants}
-      exit="exit"
-      aria-label={`${player.name}, ${plural(player.total_buy_ins, "buy-in")}`}
-      className="seatCard"
+    <article
+      aria-label={player.name + ", " + plural(player.total_buy_ins, "buy-in")}
+      className="ledgerSeat"
       aria-busy={isPending || undefined}
-      style={{
-        minWidth: 0,
-        border: `1px solid ${error ? "var(--terra)" : "var(--rule)"}`,
-        background: "var(--bg-card)",
-        padding: "16px 16px 16px 18px",
-      }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-        <PlayerAvatar name={player.name} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <p
-            style={{
-              fontFamily: SANS,
-              fontSize: 19,
-              fontWeight: 650,
-              letterSpacing: "-0.01em",
-              lineHeight: 1.1,
-              color: "var(--ink)",
-              overflowWrap: "anywhere",
-            }}
-          >
-            {player.name}
-          </p>
-          <p className="tnum" style={{ ...monoLabel, marginTop: 6 }}>
-            in for {formatCurrency(player.total_buy_ins * buyInAmount)}
-          </p>
-        </div>
-
-        <div style={{ flexShrink: 0, textAlign: "right", minWidth: 36 }}>
-          <div style={{ overflow: "hidden" }} className={isPending ? "is-pending" : undefined}>
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={player.total_buy_ins}
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-                transition={{ duration: 0.2, ease }}
-                className="tnum"
-                style={{
-                  display: "block",
-                  fontFamily: SANS,
-
-                  fontSize: 34,
-                  fontWeight: 400,
-                  lineHeight: 1,
-                  color: "var(--terra)",
-                }}
-              >
-                {player.total_buy_ins}
-              </motion.span>
-            </AnimatePresence>
-          </div>
-          <p style={{ ...monoLabel, fontSize: 11, marginTop: 4 }}>buy-ins</p>
-        </div>
-
-        {isHost ? (
-          <button
-            type="button"
-            onClick={onRemove}
-            disabled={isPending}
-            aria-label={`Remove ${player.name}`}
-            style={{
-              display: "flex",
-              height: 44,
-              width: 44,
-              margin: "-10px -12px 0 -4px",
-              flexShrink: 0,
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 20,
-              color: "var(--ink-mute)",
-              background: "transparent",
-              border: "none",
-              cursor: "pointer",
-              transition: "color 0.15s ease",
-            }}
-            className="hover:text-[var(--terra)] disabled:opacity-40"
-          >
-            <span aria-hidden="true">×</span>
+      <PlayerAvatar name={player.name} />
+      <div className="ledgerSeatName">
+        <strong>{player.name}</strong>
+        <span>In for {formatCurrency(player.total_buy_ins * buyInAmount)}</span>
+      </div>
+      <div className="ledgerSeatCount">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span key={player.total_buy_ins} className="tnum"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
+            {player.total_buy_ins}
+          </motion.span>
+        </AnimatePresence>
+        <small>buy-ins</small>
+      </div>
+      {isHost ? (
+        <div className="ledgerSeatActions">
+          <button type="button" className="ledgerSub" onClick={() => onAdjust(-1)}
+            disabled={isPending || !canSubtract} aria-label={"Subtract one buy-in from " + player.name}
+            aria-describedby={error ? errorId : undefined} title={canSubtract ? undefined : "Minimum is one buy-in"}>
+            {pendingDelta === -1 ? "…" : "−"}
           </button>
-        ) : null}
-      </div>
-
-      <div
-        style={{
-          marginTop: 14,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          minHeight: isHost ? 44 : undefined,
-        }}
-      >
-        <ChipDots count={player.total_buy_ins} />
-        {isHost ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-            <button
-              type="button"
-              onClick={() => onAdjust(-1)}
-              disabled={isPending || !canSubtract}
-              aria-label={`Subtract one buy-in from ${player.name}`}
-              aria-describedby={error ? errorId : undefined}
-              title={canSubtract ? undefined : "Minimum is one buy-in"}
-              style={{
-                height: 44,
-                width: 44,
-                border: "1px solid var(--rule-strong)",
-                fontFamily: MONO,
-                fontSize: 18,
-                fontWeight: 500,
-                color: "var(--ink)",
-                background: "transparent",
-                cursor: "pointer",
-                transition: "background 0.15s ease, color 0.15s ease",
-              }}
-              className="enabled:hover:bg-[var(--ink)] enabled:hover:text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              {pendingDelta === -1 ? (
-                <span className="is-pending">…</span>
-              ) : (
-                <span aria-hidden="true">−</span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => onAdjust(1)}
-              disabled={isPending}
-              aria-label={`Add one buy-in for ${player.name}`}
-              aria-describedby={error ? errorId : undefined}
-              style={{
-                ...actionButton,
-                border: "1px solid var(--terra)",
-                minWidth: 112,
-                background: "var(--terra)",
-                color: "var(--bg)",
-              }}
-              className="enabled:hover:bg-[var(--terra)] enabled:hover:text-[var(--bg)] disabled:cursor-wait disabled:opacity-60"
-            >
-              {pendingDelta === 1 ? <span className="is-pending">adding…</span> : "+1 buy-in"}
-            </button>
-          </div>
-        ) : null}
-      </div>
-
-      {error ? (
-        <p
-          id={errorId}
-          role="alert"
-          style={{ marginTop: 10, fontSize: 13, lineHeight: 1.4, color: "var(--terra)" }}
-        >
-          {error}
-        </p>
+          <button type="button" className="ledgerSub" onClick={onRemove} disabled={isPending}
+            aria-label={"Remove " + player.name}>×</button>
+          <button type="button" className="ledgerBuy" onClick={() => onAdjust(1)} disabled={isPending}
+            aria-label={"Add one buy-in for " + player.name} aria-describedby={error ? errorId : undefined}>
+            {pendingDelta === 1 ? "Adding…" : "+1 buy-in"}
+          </button>
+        </div>
       ) : null}
-    </motion.article>
+      {error ? <p id={errorId} role="alert" className="ledgerError">{error}</p> : null}
+    </article>
   );
 }
 
@@ -461,7 +299,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
   const sessionSync = syncLabel(sync);
 
   return (
-    <main
+    <main className="ledger ledgerLive"
       style={{
         background: "var(--bg)",
         color: "var(--ink)",
@@ -604,7 +442,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                     color: "var(--terra)",
                   }}
                 >
-                  <span aria-hidden="true">♠ </span>active session
+                  Game in progress
                 </p>
 
                 <h1>{session.name || "Poker night"}</h1>
@@ -659,17 +497,11 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 ) : null}
               </div>
 
-              <motion.div
-                variants={containerVariants(0.07, 0.2)}
-                initial="hidden"
-                animate="show"
-                style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}
-                className="gameStats"
-              >
-                <StatCard label="buy-in" value={formatCurrency(session.buy_in_amount)} />
-                <StatCard label="buy-ins" value={String(totalBuyIns)} />
-                <StatCard label="table bank" value={formatCurrency(tableBank)} />
-              </motion.div>
+              <div className="ledgerFelt">
+                <span>Table bank</span>
+                <strong className="tnum">{formatCurrency(tableBank)}</strong>
+                <small>{formatCurrency(session.buy_in_amount)} per buy-in</small>
+              </div>
             </header>
 
             <TableMembership sessionId={sessionId} players={players} pin={host.pin} />
@@ -755,29 +587,12 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               </p>
             ) : null}
 
-            {players.length > 0 && (
-              <LiveFelt
-                players={players}
-                price={session.buy_in_amount}
-                bank={tableBank}
-                canEdit={isHost}
-                pending={pending}
-                errors={playerErrors}
-                add={(id) => {
-                  const player = players.find((p) => p.id === id);
-                  if (player) void adjustBuyIn(player, 1);
-                }}
-              />
-            )}
             <h2 className="listTitle">
               Players <span>{players.length}</span>
             </h2>
             <motion.div
-              variants={containerVariants(0.06, 0.3)}
-              initial="hidden"
-              animate="show"
               style={{ marginTop: 20, display: "grid", gap: 12 }}
-              className="seats sm:grid-cols-2 lg:grid-cols-3"
+              className="seats ledgerSeats"
             >
               <AnimatePresence mode="popLayout">
                 {players.map((player) => (
@@ -965,110 +780,5 @@ export function SessionView({ sessionId }: { sessionId: string }) {
         ) : null}
       </div>
     </main>
-  );
-}
-
-function LiveFelt({
-  players,
-  price,
-  bank,
-  canEdit,
-  pending,
-  errors,
-  add,
-}: {
-  players: { id: string; name: string; total_buy_ins: number }[];
-  price: number;
-  bank: number;
-  canEdit: boolean;
-  pending: Record<string, number | null | undefined>;
-  errors: Record<string, string | undefined | null>;
-  add: (id: string) => void;
-}) {
-  const [selected, setSelected] = useState("");
-  const player = players.find((p) => p.id === selected) ?? players[0];
-  const n = players.length;
-  const top = Math.ceil((n - 2) / 2);
-  const bottom = n - 2 - top;
-  return (
-    <div className="feltZone">
-      <div className="ovalStage">
-        <div className="ovalRail">
-          <div className="feltValue">
-            <span>Table bank</span>
-            <strong>{formatCurrency(bank)}</strong>
-            <small>♠　♥　♦　♣</small>
-          </div>
-        </div>
-        {players.map((p, i) => {
-          const side = i === 0 || i === n - 1;
-          const upper = i <= top;
-          const x = side
-            ? i === 0
-              ? 10
-              : 90
-            : upper
-              ? 50 + (i - (top + 1) / 2) * 22
-              : 50 + (i - top - (bottom + 1) / 2) * 22;
-          const y = side ? 50 : upper ? 12 : 88;
-          return (
-            <button
-              type="button"
-              key={p.id}
-              className="ovalPlayer"
-              aria-pressed={player.id === p.id}
-              title={p.name}
-              aria-label={"Select seat " + p.name}
-              style={{ left: x + "%", top: y + "%" }}
-              onClick={() => setSelected(p.id)}
-            >
-              <div
-                className="feltChips"
-                aria-hidden="true"
-                data-side={side ? (i === 0 ? "left" : "right") : upper ? "top" : "bottom"}
-              >
-                {Array.from({ length: Math.min(3, p.total_buy_ins) }, (_, j) => (
-                  <i key={j} />
-                ))}
-              </div>
-              <span>{p.name.replace(/^@/, "").slice(0, 1).toUpperCase()}</span>
-              <div>
-                <b>{p.name}</b>
-                <small>{formatCurrency(price * p.total_buy_ins)}</small>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-      <aside className="quickSeat">
-        <small>{canEdit ? "Quick buy-in" : "Seat details"}</small>
-        <h2>{player.name}</h2>
-        <dl>
-          {[
-            ["Buy-ins", player.total_buy_ins],
-            ["Rebuys", player.total_buy_ins - 1],
-            ["Total in", formatCurrency(price * player.total_buy_ins)],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
-        {canEdit ? (
-          <button
-            type="button"
-            disabled={!!pending[player.id]}
-            onClick={() => add(player.id)}
-            className="solid"
-          >
-            {pending[player.id] ? "Updating…" : "+ Add " + formatCurrency(price)}
-          </button>
-        ) : (
-          <p>Select a seat to see its buy-ins.</p>
-        )}
-        {errors[player.id] && <p role="alert">{errors[player.id]}</p>}
-      </aside>
-    </div>
   );
 }
