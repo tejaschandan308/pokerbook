@@ -78,4 +78,4 @@ body .desk.ledgerSecondary .practice .action { min-height: 44px; }
 }
 body .desk.ledgerSecondary .clubGuide { padding: clamp(16px, 4vw, 30px); }
 body .desk.ledgerSecondary .clubGuide h2 { margin-top: 0; }
-html body .desk.ledgerSecondary a.solid { display: inline-flex; align-items: center; justify-content: center; }
+html body .desk.ledgerSecondary a.solid:not(.navHost) { display: inline-flex; align-items: center; justify-content: center; }
