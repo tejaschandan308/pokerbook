@@ -3,7 +3,7 @@
   --bg:#0b151b; --bg-card:#142429; --bg-elev:#192d32; --bg-inset:#0e1d23;
   --ink:#f1faf5; --ink-2:#dcece4; --ink-soft:#b7cdc4; --ink-mute:#9ab6ac;
   --rule:#395650; --rule-strong:#527468; --terra:#a5f3ce; --terra-deep:#83d3ae;
-  --felt:#a5f3ce; --felt-deep:#335f50; --gold:#a5f3ce; --panel:#142429;
+  --felt:#a5f3ce; --felt-deep:#335f50; --gold:#a5f3ce; --metal:#a5f3ce; --panel:var(--bg-card);
   --pos:#a5f3ce; --neg:#ffc1af; --red:#ffc1af; --red-deep:#9b443e;
   --display:var(--font-geist-sans),system-ui,sans-serif;
   --rail:0px;
@@ -24,7 +24,7 @@ body .desk:where(.ledger,:has(main.ledger)) .deskNav div a {
   border:0; border-radius:7px; font:600 13px/1 var(--display); box-shadow:none;
 }
 body .desk:where(.ledger,:has(main.ledger)) .deskNav div a:is(:hover,[aria-current]) { background:var(--bg-elev); color:var(--terra); box-shadow:none; }
-body .desk:where(.ledger,:has(main.ledger)) .deskNav div a svg, body .desk:where(.ledger,:has(main.ledger)) .deskNav a[href="/practice"] { display:none; }
+body .desk:where(.ledger,:has(main.ledger)) .deskNav div a svg { display:none; }
 body .desk:where(.ledger,:has(main.ledger)) .deskNav .sign {
   align-self:center; order:1; margin:0; padding:0 10px; min-height:44px; border:0;
   color:var(--terra); background:transparent; font:650 13px/1 var(--display);

@@ -32,7 +32,7 @@ export default function MemberInvite({ code }: { code: string }) {
     };
   }, [code]);
   return (
-    <main className="desk">
+    <main className="desk ledger ledgerSecondary">
       <Nav />
       <div className="wrap pageBand">
         <div>
