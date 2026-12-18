@@ -796,6 +796,65 @@ describe("copy and share", () => {
   });
 });
 
+describe("full game flow", () => {
+  test("mobile host goes from game setup to a balanced settlement", async () => {
+    const { page, consoleErrors, close } = await open("/", { width: 390 });
+    const capture = async (name) => {
+      if (process.env.POKERBOOK_FLOW_CAPTURE_DIR) {
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: `${process.env.POKERBOOK_FLOW_CAPTURE_DIR}/${name}.png`, fullPage: true });
+      }
+    };
+    await page.getByRole("link", { name: "Start a game" }).click();
+    await page.getByLabel("player 1 name").fill("Ari");
+    await page.getByLabel("player 2 name").fill("Bea");
+    await page.getByRole("button", { name: "₹100", exact: true }).click();
+    await page.getByLabel("host PIN").fill(PIN);
+    await page.getByText("₹200 starting bank").waitFor();
+    assert.equal(await horizontalOverflow(page), 0);
+    // No PIN is captured in the screenshot: the setup field remains masked.
+    await capture("01-setup");
+    await page.getByRole("button", { name: "Start session" }).click();
+    await page.getByRole("button", { name: "Open session" }).click();
+    await selectSeat(page, "Ari");
+    await page.getByRole("button", { name: "Add one buy-in for Ari" }).click();
+    await page.getByRole("group", { name: "Table bank" }).getByText("₹300").waitFor();
+    await capture("02-table");
+    await page.getByRole("link", { name: "End session" }).click();
+    await page.getByRole("article", { name: "Ari" }).getByLabel("final chips").fill("260");
+    await page.getByRole("article", { name: "Bea" }).getByLabel("final chips").fill("40");
+    await page.getByRole("button", { name: "Save & end session" }).first().waitFor();
+    assert.equal(await horizontalOverflow(page), 0);
+    await capture("03-count");
+    await page.getByRole("button", { name: "Save & end session" }).first().click();
+    await page.waitForURL(/\/summary$/);
+    const payments = page.getByRole("region", { name: "Settle up" });
+    await payments.getByText("Bea pays", { exact: true }).waitFor();
+    await payments.getByText("₹60", { exact: true }).waitFor();
+    assert.equal(await horizontalOverflow(page), 0);
+    assert.deepEqual(consoleErrors, []);
+    assert.equal(rpcCalls("adjust_player_buy_in").length, 1);
+    await capture("04-settle");
+    await close();
+  });
+
+  test("the phone walkthrough reaches settlement without writing any games", async () => {
+    const { page, close } = await open("/session/flow-preview", { realtime: null, width: 320 });
+    await page.getByRole("button", { name: "Start sample game" }).click();
+    await selectSeat(page, "Ari");
+    await page.getByRole("button", { name: "Add one buy-in for Ari" }).click();
+    await page.getByRole("group", { name: "Table bank" }).getByText("₹400").waitFor();
+    await page.getByRole("button", { name: "End session" }).click();
+    assert.equal(await page.getByRole("button", { name: "See settlements" }).isDisabled(), true);
+    await page.getByRole("button", { name: "Use sample counts" }).click();
+    await page.getByRole("button", { name: "See settlements" }).click();
+    await page.getByRole("region", { name: "Payments" }).getByText("₹60", { exact: true }).waitFor();
+    assert.equal(await horizontalOverflow(page), 0);
+    assert.equal(mock.calls.length, 0);
+    await close();
+  });
+});
+
 /* ─── Accessibility & layout ───────────────────────────────────────────── */
 
 describe("accessibility and layout", () => {

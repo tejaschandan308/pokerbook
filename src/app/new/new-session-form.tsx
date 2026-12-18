@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { storePin } from "@/lib/pin-auth";
 import { generateSessionCode } from "@/lib/session-links";
 import { createSession } from "@/lib/create-session";
+import { formatCurrency, plural } from "@/lib/format";
 import { NAME_PROBLEM_MESSAGES, validatePlayerNames, type NameProblem } from "@/lib/player-names";
 
 const MIN_PLAYERS = 2;
@@ -475,13 +476,19 @@ export function NewSessionForm() {
       ) : null}
 
       <div className="ledgerStartBar">
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="btn-primary mt-6 w-full justify-center disabled:cursor-wait disabled:opacity-60"
-      >
-        {isSubmitting ? "starting..." : "Start session"}
-      </button>
+        <div className="ledgerStartMeta">
+          <span>{plural(filledPlayerCount, "player")} named</span>
+          {/^\d+$/.test(buyInAmount) && Number(buyInAmount) > 0 && Number.isSafeInteger(Number(buyInAmount) * filledPlayerCount) && filledPlayerCount > 0 ? (
+            <strong>{formatCurrency(Number(buyInAmount) * filledPlayerCount)} starting bank</strong>
+          ) : null}
+        </div>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="btn-primary w-full justify-center disabled:cursor-wait disabled:opacity-60"
+        >
+          {isSubmitting ? "Starting…" : "Start session"}
+        </button>
       </div>
     </form>
   );

@@ -521,7 +521,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                           type="button"
                           onClick={handleShare}
                           style={{ ...actionButton, padding: "0 18px", border: "1px solid var(--felt)", color: "var(--felt)" }}
-                          className="w-full sm:w-auto hover:bg-[var(--felt)] hover:text-[var(--bg)]"
+                          className="ledgerCommit w-full sm:w-auto hover:bg-[var(--felt)] hover:text-[var(--bg)]"
                         >
                           {shareState === "shared"
                             ? "shared."

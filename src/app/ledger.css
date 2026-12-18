@@ -1,180 +1,139 @@
-/* The home-game ledger. Scoped to the hosting flow; no account or data changes. */
-html body .desk.ledger,
-html body .desk.game:has(main.ledger),
-html body .desk.game main.ledger {
-  --bg:#f6f4ed; --bg-elev:#fffdf7; --bg-card:#fffdf7; --bg-inset:#efede3;
-  --ink:#242822; --ink-2:#323b30; --ink-soft:#465146; --ink-mute:#596456;
-  --rule:#d8d9ce; --rule-strong:#aeb8ab; --terra:#244a3c; --terra-deep:#16382b;
-  --felt:#375c48; --gold:#244a3c; --panel:#fffdf7; --pos:#246445; --neg:#a8322b;
+/* The Table game flow: give the home, setup and cash-out the live felt palette. */
+:is(html body .desk.ledger,html body .desk.game:has(main.ledger),html body .desk.game main.ledger) {
+  --bg:#0b151b; --bg-card:#142429; --bg-elev:#192d32; --bg-inset:#0e1d23;
+  --ink:#f1faf5; --ink-2:#dcece4; --ink-soft:#b7cdc4; --ink-mute:#9ab6ac;
+  --rule:#395650; --rule-strong:#527468; --terra:#a5f3ce; --terra-deep:#83d3ae;
+  --felt:#a5f3ce; --felt-deep:#335f50; --gold:#a5f3ce; --panel:#142429;
+  --pos:#a5f3ce; --neg:#ffc1af; --red:#ffc1af; --red-deep:#9b443e;
   --display:var(--font-geist-sans),system-ui,sans-serif;
-  background:var(--bg); color:var(--ink); color-scheme:light;
+  --rail:0px;
+  background:var(--bg); background-image:none; color:var(--ink); color-scheme:dark;
+  padding-left:0;
 }
-body .desk.ledger { padding-left:0; background-image:none }
-body .desk.ledger .wrap { width:min(100% - 36px, 850px); margin:32px auto 0 }
+body .desk.ledger .wrap { width:min(100% - 36px,850px); margin:32px auto 0; }
 body .desk:where(.ledger,:has(main.ledger)) .deskNav {
   position:static; inset:auto; width:auto; min-height:64px; padding:8px max(18px,(100% - 850px)/2);
-  background:var(--bg); display:flex; flex-direction:row; flex-wrap:wrap; align-items:center;
+  background:var(--bg); display:flex; flex-wrap:wrap; flex-direction:row; align-items:center;
   justify-content:space-between; gap:4px 12px; border:0; border-bottom:1px solid var(--rule); overflow:visible;
 }
-body .desk:where(.ledger,:has(main.ledger)) .brand {
-  color:var(--ink); font:750 23px/1 var(--display); letter-spacing:-.07em;
-}
-body .desk:where(.ledger,:has(main.ledger)) .brand svg { width:17px; height:20px; color:var(--terra) }
-body .desk:where(.ledger,:has(main.ledger)) .deskNav div {
-  order:0; width:auto; margin:0; padding:0; flex-direction:row; justify-content:flex-start; gap:4px;
-}
+body .desk:where(.ledger,:has(main.ledger)) .brand { color:var(--ink); font:750 23px/1 var(--display); letter-spacing:-.07em; }
+body .desk:where(.ledger,:has(main.ledger)) .brand svg { width:17px; height:20px; color:var(--terra); }
+body .desk:where(.ledger,:has(main.ledger)) .deskNav div { order:0; width:auto; margin:0; padding:0; flex-direction:row; justify-content:flex-start; gap:4px; }
 body .desk:where(.ledger,:has(main.ledger)) .deskNav div a {
-  color:var(--ink-soft); padding:0 10px; min-height:44px; align-items:center;
+  min-height:44px; align-items:center; padding:0 10px; color:var(--ink-soft);
   border:0; border-radius:7px; font:600 13px/1 var(--display); box-shadow:none;
 }
-body .desk:where(.ledger,:has(main.ledger)) .deskNav div a:is(:hover,[aria-current]) { background:var(--bg-inset); color:var(--terra); box-shadow:none }
-body .desk:where(.ledger,:has(main.ledger)) .deskNav div a svg, body .desk:where(.ledger,:has(main.ledger)) .deskNav a[href="/practice"] { display:none }
+body .desk:where(.ledger,:has(main.ledger)) .deskNav div a:is(:hover,[aria-current]) { background:var(--bg-elev); color:var(--terra); box-shadow:none; }
+body .desk:where(.ledger,:has(main.ledger)) .deskNav div a svg, body .desk:where(.ledger,:has(main.ledger)) .deskNav a[href="/practice"] { display:none; }
 body .desk:where(.ledger,:has(main.ledger)) .deskNav .sign {
   align-self:center; order:1; margin:0; padding:0 10px; min-height:44px; border:0;
   color:var(--terra); background:transparent; font:650 13px/1 var(--display);
 }
-body .desk.ledger .roomGrid { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:32px; align-items:center }
+
+body .desk.ledger .roomGrid {
+  grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:center; gap:22px;
+  padding:clamp(18px,4vw,36px); border:1px solid #395650; border-radius:22px; overflow:visible;
+  background:radial-gradient(ellipse at 18% 22%, #254c406e, transparent 70%),#101f25;
+}
 body .desk.ledger .roomGrid :is(.hostMat,.joinDesk) {
-  background:none; color:var(--ink); border:0; box-shadow:none; padding:0; min-height:0;
-  min-width:0; border-radius:0; animation:none; transform:none;
+  min-width:0; min-height:0; padding:0; background:none; border:0; border-radius:0;
+  color:var(--ink); box-shadow:none; animation:none; transform:none; overflow:visible;
 }
-body .desk.ledger .roomGrid .joinDesk { padding:12px 0 12px 24px; border-left:1px solid var(--rule) }
-body .desk.ledger .roomGrid .hostMat :is(h1,p) { color:var(--ink); max-width:33ch; margin:0; text-wrap:pretty }
-body .desk.ledger .roomGrid .hostMat h1 {
-  font:730 clamp(44px,8.7vw,86px)/.96 var(--display); letter-spacing:-.085em; margin:12px 0 12px;
+body .desk.ledger .roomGrid .joinDesk { padding:14px 0 14px 22px; border-left:1px solid var(--rule); }
+body .desk.ledger .roomGrid .hostMat :is(h1,p) { color:var(--ink); max-width:33ch; margin:0; text-wrap:pretty; }
+body .desk.ledger .roomGrid .hostMat h1 { font:730 clamp(39px,8vw,78px)/.98 var(--display); letter-spacing:-.074em; margin:10px 0 12px; }
+body .desk.ledger .roomGrid .hostMat p:not(.ledgerKicker),body .desk.ledger .joinDesk p { color:var(--ink-soft); font:400 15px/1.52 var(--display); margin-bottom:18px; }
+body .desk.ledger .roomGrid .ledgerKicker { font:650 12px/1.2 var(--display); color:var(--terra); display:flex; align-items:center; gap:8px; }
+.ledgerKicker span { width:7px; height:7px; background:#79dfaf; border-radius:50%; }
+body .desk.ledger .hostMat .solid {
+  display:inline-flex; gap:18px; justify-content:space-between; width:min(100%,285px); padding-inline:16px;
 }
-body .desk.ledger .roomGrid .hostMat p:not(.ledgerKicker),body .desk.ledger .roomGrid .joinDesk p { color:var(--ink-soft); font:400 15px/1.52 var(--display); margin-bottom:16px }
-body .desk.ledger .roomGrid .ledgerKicker {
-  font:650 12px/1.2 var(--display); color:var(--terra); display:flex; align-items:center; gap:8px;
+body .desk.ledger .joinDesk h2,body .desk.ledger .logHead h2 { font:680 21px/1.15 var(--display); letter-spacing:-.035em; color:var(--ink); }
+body .desk.ledger .joinDesk :is(input,button) { min-height:46px; border-radius:8px; min-width:0; }
+body .desk.ledger .joinDesk input { border:1px solid var(--rule-strong); background:var(--bg-inset); padding-inline:11px; font-size:16px; color:var(--ink); }
+body .desk.ledger .room :is(.log,.roomHistory) { margin-top:25px; padding:20px 0 0; background:none; border:0; border-top:1px solid var(--rule); box-shadow:none; border-radius:0; }
+body .desk.ledger .room .emptyBook { box-shadow:none; border-radius:10px; background:var(--bg-card); border-color:var(--rule); color:var(--ink-soft); }
+.ledgerExtras { padding:20px 0 40px; color:var(--ink-soft); font-size:14px; }
+.ledgerExtras a { text-decoration:underline; text-underline-offset:3px; }
+
+body .desk.ledger :is(.outlineBtn,.roster > button:last-child) {
+  border:1px solid var(--rule-strong); color:var(--ink-soft); background:transparent; box-shadow:none; border-radius:8px;
+  text-transform:none; letter-spacing:0;
 }
-.ledgerKicker span { width:8px; height:8px; background:#5f8265; border-radius:50% }
-body :is(.desk.ledger,.desk.game:has(main.ledger)) :is(.solid,.gameGold,.btn-terra,.startTable,.ledgerStartBar .btn-primary,.ledgerBuy) {
-  border:1px solid var(--terra); color:#fffdf7; background:var(--terra); box-shadow:none; text-transform:none;
-  min-height:48px; border-radius:9px; font:650 14px/1.2 var(--display); letter-spacing:0;
+.ledgerSetupNav {
+  width:min(100% - 32px,1100px); margin-inline:auto; min-height:60px; display:flex;
+  align-items:center; justify-content:space-between; border-bottom:1px solid var(--rule);
+  font:680 13px/1.2 var(--display); color:var(--ink-soft);
 }
-body :is(.desk.ledger,.desk.game:has(main.ledger)) :is(.solid,.gameGold,.btn-terra,.startTable,.ledgerStartBar .btn-primary,.ledgerBuy):enabled:hover,
-body :is(.desk.ledger,.desk.game:has(main.ledger)) a:is(.solid,.gameGold,.btn-terra):hover { background:var(--terra-deep); color:#fffdf7 }
-body .desk.ledger .hostMat .solid { display:inline-flex; gap:18px; justify-content:space-between; width:min(100%,285px); padding-inline:16px }
-body .desk.ledger .joinDesk h2,body .desk.ledger .logHead h2 { font:680 21px/1.15 var(--display); letter-spacing:-.035em; color:var(--ink) }
-body .desk.ledger .joinDesk :is(input,button) { min-height:46px; border-radius:8px; min-width:0 }
-body .desk.ledger .joinDesk input { border:1px solid var(--rule-strong); padding-inline:11px; font-size:16px }
-body .desk.ledger .outlineBtn { border:1px solid var(--rule-strong); color:var(--terra); background:transparent; box-shadow:none; border-radius:7px }
-body .desk.ledger .room :is(.log,.roomHistory) {
-  margin-top:38px; padding:20px 0 0; background:none; border:0; border-top:1px solid var(--rule); box-shadow:none; border-radius:0;
+body .desk.ledger .ledgerSetupNav a { display:inline-flex; align-items:center; gap:8px; min-height:44px; color:var(--terra); }
+.ledgerSetupNav a span { font-size:22px; }
+body .desk.ledger .pageBand { margin-bottom:16px; padding-bottom:16px; }
+body .desk.ledger .pageBand h1 { font:725 clamp(36px,7vw,62px)/1 var(--display); letter-spacing:-.058em; color:var(--ink); }
+body .desk.ledger .pageBand small, .ledgerLabel { font:650 13px/1.35 var(--display); letter-spacing:0; text-transform:none; color:var(--ink-soft); }
+body .desk.ledger .setupGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start; }
+body .desk.ledger .sheet {
+  background:var(--bg-card); border:1px solid var(--rule); border-radius:16px; box-shadow:none; padding:18px; animation:none; transform:none;
 }
-.ledgerExtras { padding-top:20px; color:var(--ink-soft); font-size:14px }
-.ledgerExtras a { text-decoration:underline; text-underline-offset:3px }
-body .desk.ledger .pageBand { margin-bottom:18px; padding-bottom:16px }
-body .desk.ledger .pageBand h1 { font:725 clamp(36px,7vw,62px)/1 var(--display); letter-spacing:-.075em; color:var(--ink) }
-body .desk.ledger .pageBand small, .ledgerLabel { font:650 13px/1.35 var(--display); letter-spacing:0; text-transform:none; color:var(--ink-soft) }
-body .desk.ledger .setupGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start }
-body .desk.ledger .setupGrid .sheet { background:var(--bg-card); border:1px solid var(--rule); border-radius:10px; box-shadow:none; padding:18px; animation:none; transform:none }
-body .desk.ledger .setupGrid .sheet h2 { font:680 23px/1.15 var(--display); letter-spacing:-.04em }
-body .desk.ledger .sessionSetup .sheet input { color:var(--ink); border-radius:7px; background:var(--bg-elev) }
-body .desk.ledger .sessionSetup .sheet input::placeholder { color:var(--ink-mute); opacity:.8 }
-body .desk.ledger .sessionSetup .sheet input[type="number"] { background:transparent }
-body .desk.ledger .sessionSetup .sheet input[aria-invalid="true"] { border-color:var(--neg) }
-body .desk.ledger .sessionSetup .sheet .outlineBtn[aria-pressed="true"] { color:var(--terra); background:#e4eee6; border-color:var(--terra) }
-body .desk.ledger .sessionSetup .roster > button:last-child { color:var(--terra); border-color:var(--rule-strong); border-radius:7px; background:transparent; font:650 14px/1 var(--display); text-transform:none; letter-spacing:0 }
-body .desk.ledger .ledgerError,body .desk.game .ledgerSeat .ledgerError {
-  background:none!important; color:var(--neg)!important; font:580 14px/1.45 var(--display); padding:0; margin-top:6px;
+body .desk.ledger .setupGrid .sheet h2 { font:680 23px/1.15 var(--display); letter-spacing:-.04em; }
+body .desk.ledger .sessionSetup .sheet input { color:var(--ink); border-radius:8px; background:var(--bg-inset); }
+body .desk.ledger .sessionSetup .sheet input[type="number"] { background:transparent; }
+body .desk.ledger .sessionSetup .sheet input[aria-invalid="true"] { border-color:var(--neg); }
+body .desk.ledger input::placeholder { color:var(--ink-mute); opacity:.8; }
+body .desk.ledger .sessionSetup .sheet .outlineBtn[aria-pressed="true"] { color:#083023; background:#a5f3ce !important; border-color:#a5f3ce; }
+body .desk.ledger .seatNumber { background:#224438; color:#b9f5d9; }
+body .desk.ledger .ledgerError { background:none!important; color:var(--neg)!important; font:580 14px/1.45 var(--display); padding:0; margin-top:6px; }
+.ledgerStartBar { padding-block:8px; margin-top:12px; }
+.ledgerStartMeta {
+  margin:0 0 7px; display:flex; justify-content:space-between; gap:8px; align-items:center;
+  color:var(--ink-soft); font:600 12px/1.4 var(--display);
 }
-.ledgerStartBar { padding-block:8px; margin-top:12px }
-body .desk.game:has(main.ledger) { padding-left:0; background-image:none }
-body .desk.game:has(main.ledger) .ledgerLive { padding-bottom:18px }
-body .desk.game .ledgerLive .liveHeader { display:grid; grid-template-columns:minmax(0,1fr) minmax(185px,240px); align-items:center; gap:20px }
-body .desk.game .ledgerLive .liveHeader h1 { font:730 clamp(32px,6vw,60px)/1.02 var(--display); letter-spacing:-.072em; overflow-wrap:anywhere; color:var(--ink) }
-body .desk.game .ledgerLive .liveHeader p { font-family:var(--display)!important; letter-spacing:0!important; text-transform:none!important; font-size:13px!important }
-.ledgerFelt {
-  display:grid; justify-items:center; text-align:center; gap:4px; padding:17px; min-height:114px;
-  align-content:center; border:3px double #8fa092; border-radius:100px; background:#244a3c; color:#fffdf7;
+.ledgerStartMeta strong { color:var(--ink); overflow-wrap:anywhere; text-align:right; }
+.ledgerStartBar .btn-primary { margin-top:0; }
+
+html body :is(.desk.ledger,.desk.game:has(main.ledger)) :is(a.solid,.gameGold,.btn-terra,.startTable,.ledgerStartBar .btn-primary,.ledgerCommit) {
+  border:1px solid #a5f3ce; color:#082e23!important; background:#a5f3ce; box-shadow:none; filter:none;
+  text-transform:none; min-height:48px; border-radius:9px; font:720 14px/1.2 var(--display); letter-spacing:0;
 }
-.ledgerFelt strong { font-size:clamp(23px,5vw,37px); letter-spacing:-.06em; line-height:1; overflow-wrap:anywhere; max-width:100% }
-.ledgerFelt :is(span,small) { font-size:12px; font-weight:550 }
-body .desk.game .ledgerSeats { gap:0!important; border-top:1px solid var(--rule); grid-template-columns:minmax(0,1fr) }
-.ledgerSeat {
-  display:grid; grid-template-columns:40px minmax(0,1fr) 50px auto; align-items:center; gap:12px; padding:12px 0;
-  border-bottom:1px solid var(--rule); color:var(--ink);
+html body :is(.desk.ledger,.desk.game:has(main.ledger)) :is(a.solid,.gameGold,.btn-terra,.startTable,.ledgerStartBar .btn-primary,.ledgerCommit):is(a,:enabled):hover {
+  background:#c4f9de; color:#082e23!important; border-color:#c4f9de;
 }
-.ledgerSeat .ledgerError { grid-column:2/-1 }
-.ledgerSeatName { min-width:0; overflow-wrap:anywhere; display:grid; gap:2px }
-.ledgerSeatName strong { font-size:16px; font-weight:700; line-height:1.15 }
-.ledgerSeatName span,.ledgerSeatCount small { font-size:12px; color:var(--ink-soft) }
-.ledgerSeatCount { display:grid; justify-items:end; line-height:1.1 }
-.ledgerSeatCount span { font-weight:720; font-size:17px }
-.ledgerSeatActions { display:flex; align-items:center; justify-content:flex-end; gap:3px }
-.ledgerSub { min-height:44px; min-width:38px; color:var(--ink-soft); font-size:20px; border-radius:7px }
-.ledgerSub:disabled { opacity:.38 }
-.ledgerBuy { padding-inline:11px; white-space:nowrap; }
-.ledgerBuy:disabled { opacity:.66 }
-body .desk.game .ledgerLive .ledgerSeats > button { min-height:52px!important; background:transparent!important; box-shadow:none!important; margin-block:12px; }
-body .desk.game .ledgerLive .finishCard { background:var(--bg); border:1px solid var(--rule); box-shadow:none; border-radius:10px }
-body :is(.ledger,.desk:has(.ledgerLive)) :is(a,button,input):focus-visible { outline:2px solid #356b57; outline-offset:3px }
+html body .desk.game main.ledger .gameBanner {
+  --ink:#f1faf5; --ink-soft:#b7cdc4; --ink-mute:#9ab6ac; --terra:#a5f3ce; --felt:#a5f3ce;
+  --rule:#395650; --bg-card:#142429;
+  background:transparent; padding:0 0 19px; border:0; border-bottom:1px solid var(--rule); border-radius:0; box-shadow:none;
+}
+html body .desk.game main.ledger .gameBanner h1 { font:730 clamp(33px,7vw,57px)/1.04 var(--display); letter-spacing:-.07em; color:var(--ink); }
+html body .desk.game main.ledger .gameBanner .gameGold { color:var(--terra)!important; background:#1d382f; padding-inline:12px; }
+html body .desk.game main.ledger .gameBanner .gameGold:hover { background:#2a4a3e; }
+html body .desk.game main.ledger .gameStats > div:last-child .tnum { color:var(--terra)!important; }
+html body .desk.game main.ledger .gameTrail :is(span,a) { color:var(--ink-soft)!important; }
+html body .desk.game main.ledger .gameTrail > div { background:var(--bg-card); border:1px solid var(--rule); }
+html body .desk.game main.ledger .countRow,
+html body .desk.game main.ledger [aria-labelledby="standing-heading"] li { border-radius:14px; box-shadow:none; }
+html body .desk.game main.ledger .payments {
+  background:radial-gradient(ellipse at 80% 0%,#254c4059, transparent 64%),var(--bg-card);
+  color:var(--ink); border:1px solid var(--rule); border-radius:16px; box-shadow:none;
+}
+html body .desk.game main.ledger .payments li { border-radius:10px; }
+html body .desk.game main.ledger .payments [role="group"] { background:var(--bg-inset); }
+html body .desk.game main.ledger .payments [aria-pressed="true"] { color:#082e23!important; background:#a5f3ce!important; }
+html body .desk.game main.ledger [role="alert"],
+html body .desk.game:has(.tableFloor) [role="alert"] { color:var(--neg)!important; }
+html body .desk.game main.ledger [aria-invalid="true"] { box-shadow:0 0 0 1px var(--neg); }
+
+body :is(.ledger,.desk:has(main.ledger)) :is(a,button,input,select):focus-visible { outline:2px solid var(--terra); outline-offset:3px; }
 @media(max-width:670px) {
-  body .desk:where(.ledger,:has(main.ledger)) .deskNav { padding-top:10px }
+  body .desk:where(.ledger,:has(main.ledger)) .deskNav { padding-top:10px; }
   body .desk:where(.ledger,:has(main.ledger)) .deskNav div { order:2; width:100%; border-top:1px solid var(--rule); }
-  body .desk:where(.ledger,:has(main.ledger)) .deskNav div a { padding-inline:9px }
-  body .desk.ledger .roomGrid,body .desk.ledger .setupGrid,body .desk.game .ledgerLive .liveHeader { grid-template-columns:minmax(0,1fr) }
-  body .desk.ledger .roomGrid { gap:24px }
-  body .desk.ledger .roomGrid .joinDesk { padding:18px 0 0; border-left:0; border-top:1px solid var(--rule) }
-  body .desk.ledger .hostMat .solid { width:100% }
+  body .desk:where(.ledger,:has(main.ledger)) .deskNav div a { padding-inline:9px; }
+  body .desk.ledger .wrap { margin-top:22px; }
+  body .desk.ledger .roomGrid,body .desk.ledger .setupGrid { grid-template-columns:minmax(0,1fr); }
+  body .desk.ledger .roomGrid { gap:18px; }
+  body .desk.ledger .roomGrid .joinDesk { padding:18px 0 0; border-left:0; border-top:1px solid var(--rule); }
+  body .desk.ledger .hostMat .solid { width:100%; }
   body .desk.ledger .ledgerStartBar {
     position:sticky; bottom:0; z-index:4; margin-inline:-10px; padding:8px 10px max(8px,env(safe-area-inset-bottom));
     background:var(--bg); box-shadow:0 -1px var(--rule);
   }
-  .ledgerStartBar .btn-primary { margin-top:0 }
-  .ledgerFelt { min-height:88px; width:min(100%,310px); justify-self:center; padding:8px 15px }
-  .ledgerSeat { grid-template-columns:32px minmax(0,1fr) auto; gap:5px; }
-  .ledgerSeat > :first-child { width:30px; height:30px }
-  .ledgerSeatActions { grid-column:2/-1; gap:5px; }
-  .ledgerSeatActions .ledgerBuy { margin-left:auto; }
-  .ledgerSub { min-width:44px }
 }
-@media(prefers-reduced-motion:reduce) { .ledger *, .ledger *::before, .ledger *::after { animation-duration:.01ms!important; transition-duration:.01ms!important } }
-
-
-body .desk.game:has(main.ledger) { --rail: 0px }
-body .desk.game .ledger :is(.gameBanner,.payments,.finishCard) { background:var(--bg-elev); color:var(--ink); box-shadow:none; border-color:var(--rule); }
-body .desk.game .ledgerCount .gameBanner h1,
-body .desk.game .ledgerSummary .gameBanner h1 {
-  font:720 clamp(32px,6vw,58px)/1.04 var(--display);
-  letter-spacing:-.07em; color:var(--ink);
-}
-body .desk.game .ledgerSummary .payments {
-  border:1px solid var(--rule); border-radius:10px;
-}
-
-/* Route styles loaded after the root stylesheet still carry legacy banner tokens. */
-body .desk.ledger .roomGrid { background:transparent; border:0; border-radius:0; overflow:visible }
-body .desk.ledger .roomGrid section { overflow:visible }
-body .desk.ledger .room .emptyBook { box-shadow:none; border-radius:0 }
-body .desk.ledger .seatNumber,
-body .desk.game .ledger :is(.listTitle span,.gameTrail > div) { background:#e3ebe1; color:#244a3c }
-body .desk.game .ledger .gameBanner {
-  --ink:#242822; --ink-soft:#465146; --ink-mute:#596456; --terra:#244a3c; --felt:#375c48;
-  --rule:#d8d9ce; --bg-card:#fffdf7;
-  background:transparent; padding:0 0 18px; border:0; border-bottom:1px solid var(--rule); border-radius:0; box-shadow:none;
-}
-body .desk.game .ledger .gameStats > div:last-child .tnum { color:var(--terra)!important }
-body .desk.ledger :is(a.solid, .startTable),
-body .desk.game .ledger :is(.btn-terra,.gameGold) {
-  color:#fffdf7!important; background:#244a3c; box-shadow:none; filter:none;
-}
-body .desk.game .ledger .gameGold { color:#244a3c!important; background:#e3ebe1; padding-inline:12px; min-height:44px }
-body .desk.game .ledger .gameGold:hover { background:#d2e2d2; color:#16382b!important }
-body .desk.game .ledger .seatNotice { box-shadow:none; border-radius:8px; background:transparent }
-body .desk.game .ledger .seatNotice > a { color:#244a3c!important; background:transparent; border:0; box-shadow:none; text-decoration:underline; text-underline-offset:3px; padding:0 }
-body .desk.game .ledger .ledgerSeat { box-shadow:none; border-radius:0 }
-body .desk.game .ledger .ledgerSeats > button { min-height:48px!important; max-height:55px; flex-direction:row!important; gap:7px!important; padding:4px 12px!important }
-body .desk.game .ledger .ledgerSeats > button span { margin:0!important; text-transform:none; letter-spacing:0; font-family:var(--display)!important }
-/* Legacy CTA rules use !important and a high-specificity selector list. */
-html body .desk.ledger.ledgerHome .hostMat a.solid,
-html body .desk.game main.ledger .finishCard a.btn-terra {
-  color:#fffdf7!important;
-}
-html body .desk.game main.ledger .gameBanner .gameGold {
-  color:#244a3c!important; background:#e3ebe1;
-}
-html body .desk.ledger.ledgerHome .roomGrid .joinDesk input::placeholder {
-  color:#596456;
-}
+@media(prefers-reduced-motion:reduce) { .ledger *, .ledger *::before, .ledger *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }

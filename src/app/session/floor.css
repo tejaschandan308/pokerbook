@@ -124,3 +124,30 @@ html body .desk.game:has(.tableFloor) {
 .tableFloor .seatNotice :is(a,button,select) { color:var(--terra); background:var(--bg-elev); border:1px solid var(--rule); font-size:13px; }
 .tableFloor .seatNotice form button { color:#083023; background:var(--terra); }
 .floorFinish { text-align:center; margin-top:14px; border-top:1px solid #2c433e; padding-top:4px; }
+
+/* A database-free walkthrough of the four screens. */
+.floorHeader .flowDemoStep { color:var(--terra); margin-bottom:8px; }
+.floorHeader h1:focus { outline:none; }
+.flowDemoCard {
+  margin-top:14px; padding:16px; display:grid; gap:12px; min-width:0;
+  color:var(--ink); background:var(--bg-card); border:1px solid var(--rule); border-radius:16px;
+}
+.flowDemoCard h2 { font-size:20px; font-weight:720; letter-spacing:-.04em; }
+.flowDemoPlayers { display:grid; gap:5px; }
+.flowDemoPlayers li { display:flex; align-items:center; gap:10px; min-height:42px; }
+.flowDemoPlayers .seatIcon { width:30px; height:30px; display:inline-grid; place-items:center; border-radius:50%; background:#22483d; color:#a5f3ce; }
+.flowDemoChoices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.flowDemoChoices button { padding:4px; min-height:44px; border:1px solid var(--rule-strong); border-radius:8px; color:var(--ink-soft); }
+.flowDemoChoices button[aria-pressed="true"] { background:var(--terra); color:#082e23; border-color:var(--terra); font-weight:700; }
+.flowDemoBank, .flowDemoRow { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.flowDemoBank { border-radius:9px; background:var(--bg-inset); padding:8px 10px; font-size:14px; color:var(--ink-soft); }
+.flowDemoBank strong { font-size:20px; color:var(--terra); }
+.flowDemoCount span { display:grid; gap:2px; min-width:0; }
+.flowDemoCount small, .flowDemoCountStatus { font-size:13px; color:var(--ink-soft); }
+.flowDemoCount { border-bottom:1px solid var(--rule); padding-bottom:8px; }
+.flowDemoCount input { min-height:44px; width:35%; min-width:55px; padding:0 9px; background:var(--bg-inset); border:1px solid var(--rule); color:var(--ink); font-size:16px; }
+.flowDemoProgress { width:100%; height:6px; accent-color:var(--terra); }
+.flowDemoCard li.flowDemoRow { padding:12px 0; border-bottom:1px solid var(--rule); }
+.flowDemoCard li.flowDemoRow:last-child { border-bottom:0; }
+.flowDemoPayments { background:radial-gradient(ellipse at 80% 0%,#254c4069,transparent 64%),var(--bg-card); }
+.flowDemoPayments li strong:last-child { color:var(--terra); }
