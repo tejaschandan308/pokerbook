@@ -330,7 +330,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
 
   return (
     <>
-      <main
+      <main className="ledger ledgerCount"
         style={{
           background: "var(--bg)",
           color: "var(--ink)",
@@ -780,7 +780,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                     opacity: canSubmitFinalCounts ? 1 : 0.42,
                     transition: "background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease",
                   }}
-                  className="sm:w-auto enabled:hover:bg-[var(--terra)] enabled:hover:border-[var(--terra)]"
+                  className="ledgerCommit sm:w-auto enabled:hover:bg-[var(--terra)] enabled:hover:border-[var(--terra)]"
                 >
                   {saveState.status === "saving"
                     ? "saving…"
@@ -886,7 +886,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
                       cursor: isSaving ? "wait" : "pointer",
                       opacity: isSaving ? 0.6 : 1,
                     }}
-                    className="lg:flex-none lg:px-6 enabled:hover:bg-[var(--terra)] enabled:hover:border-[var(--terra)]"
+                    className="ledgerCommit lg:flex-none lg:px-6 enabled:hover:bg-[var(--terra)] enabled:hover:border-[var(--terra)]"
                   >
                     {saveState.status === "saving"
                       ? "saving…"

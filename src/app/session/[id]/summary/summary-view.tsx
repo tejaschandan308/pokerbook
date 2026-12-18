@@ -280,7 +280,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
         : "These numbers can't be settled yet.";
 
   return (
-    <main style={{ minHeight: "100dvh", background: "var(--bg)", color: "var(--ink)", overflowX: "hidden" }}>
+    <main className="ledger ledgerSummary" style={{ minHeight: "100dvh", background: "var(--bg)", color: "var(--ink)", overflowX: "hidden" }}>
       <PinDialog
         open={showPinDialog}
         onClose={() => setShowPinDialog(false)}
@@ -521,7 +521,7 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
                           type="button"
                           onClick={handleShare}
                           style={{ ...actionButton, padding: "0 18px", border: "1px solid var(--felt)", color: "var(--felt)" }}
-                          className="w-full sm:w-auto hover:bg-[var(--felt)] hover:text-[var(--bg)]"
+                          className="ledgerCommit w-full sm:w-auto hover:bg-[var(--felt)] hover:text-[var(--bg)]"
                         >
                           {shareState === "shared"
                             ? "shared."

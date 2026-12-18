@@ -39,7 +39,7 @@ export function TableMembership({ sessionId, players, pin }: Props) {
     <>
       {user === null && (
         <div className="seatNotice">
-          <span>Watching as a guest</span>
+          <span>{pin ? "Save this game to your history" : "Watching as a guest"}</span>
           <Link href={`/account?join=${sessionId}#login`}>Sign in to track this game →</Link>
         </div>
       )}

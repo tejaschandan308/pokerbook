@@ -58,6 +58,7 @@ async function open(path, { pin, realtime = "ok", width = 390, contextOptions = 
 }
 
 const card = (page, name) => page.getByRole("article", { name: new RegExp(`^${name},`) });
+const selectSeat = (page, name) => card(page, name).getByRole("button", { name: /^Select / }).click();
 const count = (page, name) => card(page, name).locator("span.tnum").first();
 const rpcCalls = (fn) => mock.calls.filter((c) => c.fn === fn);
 
@@ -195,6 +196,7 @@ describe("edit access", () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}`, { pin: PIN });
     await page.getByText("editing").waitFor();
+    await selectSeat(page, "Aman");
     await page.getByRole("button", { name: "Add one buy-in for Aman" }).waitFor();
     assert.ok(rpcCalls("verify_session_pin").length >= 1, "stored PIN must be verified with the server");
     await close();
@@ -216,6 +218,7 @@ describe("edit access", () => {
     await page.getByText("That PIN didn't match.").waitFor();
     await page.getByLabel("4-digit host PIN").fill(PIN);
     await page.getByRole("button", { name: "Unlock", exact: true }).click();
+    await selectSeat(page, "Aman");
     await page.getByRole("button", { name: "Add one buy-in for Aman" }).waitFor();
     await close();
   });
@@ -223,7 +226,7 @@ describe("edit access", () => {
   test("a non-PIN string in storage never grants edit mode", async () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}`, { pin: "true" });
-    await page.getByText("view only", { exact: true }).first().waitFor();
+    await page.getByText("View only", { exact: true }).first().waitFor();
     assert.equal(await page.getByRole("button", { name: /Add one buy-in/ }).count(), 0);
     await close();
   });
@@ -244,6 +247,7 @@ describe("edit access", () => {
   test("if the server rejects the PIN mid-session the page drops to view-only", async () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}`, { pin: PIN });
+    await selectSeat(page, "Aman");
     await page.getByRole("button", { name: "Add one buy-in for Aman" }).waitFor();
     mock.db.sessions[0].host_pin = "9999"; // host changed the PIN elsewhere
     await page.getByRole("button", { name: "Add one buy-in for Aman" }).click();
@@ -260,10 +264,11 @@ describe("buy-ins", () => {
     const session = seedActive();
     mock.options.delayRpc.set("adjust_player_buy_in", 600);
     const { page, close } = await open(`/session/${session.id}`, { pin: PIN });
+    await selectSeat(page, "Aman");
     const plus = page.getByRole("button", { name: "Add one buy-in for Aman" });
     await plus.waitFor();
     for (let i = 0; i < 5; i++) await plus.click({ force: true, noWaitAfter: true });
-    await page.getByText("adding…").waitFor();
+    await page.getByText("Saving…", { exact: true }).waitFor();
     assert.equal(await card(page, "Aman").getAttribute("aria-busy"), "true");
     await waitFor(async () => (await count(page, "Aman").textContent()) === "2", { message: "count 2" });
     await page.waitForTimeout(800);
@@ -275,6 +280,7 @@ describe("buy-ins", () => {
   test("buy-ins cannot go below one", async () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}`, { pin: PIN });
+    await selectSeat(page, "Bina");
     const minus = page.getByRole("button", { name: "Subtract one buy-in from Bina" });
     await minus.waitFor();
     assert.equal(await minus.isDisabled(), true);
@@ -295,6 +301,7 @@ describe("buy-ins", () => {
   test("a slow refresh that started before a buy-in can't roll the count back", async () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}`, { pin: PIN });
+    await selectSeat(page, "Aman");
     await page.getByRole("button", { name: "Add one buy-in for Aman" }).waitFor();
     mock.options.readDelay = 1200;
     await page.evaluate(() => window.dispatchEvent(new Event("focus"))); // starts a slow, soon-stale read
@@ -315,18 +322,21 @@ describe("live sync (mocked realtime)", () => {
     const session = seedActive();
     const host = await open(`/session/${session.id}`, { pin: PIN });
     const viewer = await open(`/session/${session.id}`);
+    await selectSeat(host.page, "Aman");
     await host.page.getByRole("button", { name: "Add one buy-in for Aman" }).waitFor();
-    await viewer.page.getByText("view only", { exact: true }).first().waitFor();
-    await viewer.page.getByText("live", { exact: true }).waitFor();
+    await viewer.page.getByText("View only", { exact: true }).first().waitFor();
+    await viewer.page.getByText("Live", { exact: true }).waitFor();
 
     await host.page.getByRole("button", { name: "Add player" }).click();
     await host.page.getByLabel("New player").fill("Dev");
     await host.page.getByRole("button", { name: "Add", exact: true }).click();
     await card(viewer.page, "Dev").waitFor({ timeout: 3000 });
 
+    await selectSeat(host.page, "Bina");
     await host.page.getByRole("button", { name: "Add one buy-in for Bina" }).click();
     await waitFor(async () => (await count(viewer.page, "Bina").textContent()) === "2", { timeout: 3000, message: "viewer sees Bina=2" });
 
+    await selectSeat(host.page, "Chirag");
     await host.page.getByRole("button", { name: "Remove Chirag" }).click();
     await host.page.getByRole("button", { name: "Remove", exact: true }).click();
     await waitFor(async () => (await card(viewer.page, "Chirag").count()) === 0, { timeout: 3000, message: "viewer sees Chirag removed" });
@@ -349,8 +359,9 @@ describe("live sync (mocked realtime)", () => {
     const session = seedActive();
     const host = await open(`/session/${session.id}`, { pin: PIN, realtime: "silent" });
     const viewer = await open(`/session/${session.id}`, { realtime: "silent" });
+    await selectSeat(host.page, "Aman");
     await host.page.getByRole("button", { name: "Add one buy-in for Aman" }).waitFor();
-    await viewer.page.getByText("live", { exact: true }).waitFor();
+    await viewer.page.getByText("Live", { exact: true }).waitFor();
     await host.page.getByRole("button", { name: "Add one buy-in for Aman" }).click();
     await waitFor(async () => (await count(viewer.page, "Aman").textContent()) === "2", { timeout: 3000, message: "broadcast sync" });
     await host.close();
@@ -727,7 +738,7 @@ describe("copy and share", () => {
     await context.addInitScript(breakClipboard);
     await page.reload();
     await page.getByRole("button", { name: "Copy invite link" }).click();
-    const field = page.getByLabel("invite link");
+    const field = page.getByLabel("invite link", { exact: true });
     await field.waitFor();
     assert.match(await field.inputValue(), /\/session\/|\/s\//);
     await close();
@@ -785,12 +796,72 @@ describe("copy and share", () => {
   });
 });
 
+describe("full game flow", () => {
+  test("mobile host goes from game setup to a balanced settlement", async () => {
+    const { page, consoleErrors, close } = await open("/", { width: 390 });
+    const capture = async (name) => {
+      if (process.env.POKERBOOK_FLOW_CAPTURE_DIR) {
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: `${process.env.POKERBOOK_FLOW_CAPTURE_DIR}/${name}.png`, fullPage: true });
+      }
+    };
+    await page.getByRole("link", { name: "Start a game" }).click();
+    await page.getByLabel("player 1 name").fill("Ari");
+    await page.getByLabel("player 2 name").fill("Bea");
+    await page.getByRole("button", { name: "₹100", exact: true }).click();
+    await page.getByLabel("host PIN").fill(PIN);
+    await page.getByText("₹200 starting bank").waitFor();
+    assert.equal(await horizontalOverflow(page), 0);
+    // No PIN is captured in the screenshot: the setup field remains masked.
+    await capture("01-setup");
+    await page.getByRole("button", { name: "Start session" }).click();
+    await page.getByRole("button", { name: "Open session" }).click();
+    await selectSeat(page, "Ari");
+    await page.getByRole("button", { name: "Add one buy-in for Ari" }).click();
+    await page.getByRole("group", { name: "Table bank" }).getByText("₹300").waitFor();
+    await capture("02-table");
+    await page.getByRole("link", { name: "End session" }).click();
+    await page.getByRole("article", { name: "Ari" }).getByLabel("final chips").fill("260");
+    await page.getByRole("article", { name: "Bea" }).getByLabel("final chips").fill("40");
+    await page.getByRole("button", { name: "Save & end session" }).first().waitFor();
+    assert.equal(await horizontalOverflow(page), 0);
+    await capture("03-count");
+    await page.getByRole("button", { name: "Save & end session" }).first().click();
+    await page.waitForURL(/\/summary$/);
+    const payments = page.getByRole("region", { name: "Settle up" });
+    await payments.getByText("Bea pays", { exact: true }).waitFor();
+    await payments.getByText("₹60", { exact: true }).waitFor();
+    assert.equal(await horizontalOverflow(page), 0);
+    assert.deepEqual(consoleErrors, []);
+    assert.equal(rpcCalls("adjust_player_buy_in").length, 1);
+    await capture("04-settle");
+    await close();
+  });
+
+  test("the phone walkthrough reaches settlement without writing any games", async () => {
+    const { page, close } = await open("/session/flow-preview", { realtime: null, width: 320 });
+    await page.getByRole("button", { name: "Start sample game" }).click();
+    await selectSeat(page, "Ari");
+    await page.getByRole("button", { name: "Add one buy-in for Ari" }).click();
+    await page.getByRole("group", { name: "Table bank" }).getByText("₹400").waitFor();
+    await page.getByRole("button", { name: "End session" }).click();
+    assert.equal(await page.getByRole("button", { name: "See settlements" }).isDisabled(), true);
+    await page.getByRole("button", { name: "Use sample counts" }).click();
+    await page.getByRole("button", { name: "See settlements" }).click();
+    await page.getByRole("region", { name: "Payments" }).getByText("₹60", { exact: true }).waitFor();
+    assert.equal(await horizontalOverflow(page), 0);
+    assert.equal(mock.calls.length, 0);
+    await close();
+  });
+});
+
 /* ─── Accessibility & layout ───────────────────────────────────────────── */
 
 describe("accessibility and layout", () => {
   test("delete dialog traps focus, closes on Escape and returns focus", async () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}`, { pin: PIN });
+    await selectSeat(page, "Bina");
     const remove = page.getByRole("button", { name: "Remove Bina" });
     await remove.click();
     const dialog = page.getByRole("dialog", { name: "Remove Bina?" });
@@ -804,9 +875,38 @@ describe("accessibility and layout", () => {
     await close();
   });
 
+  test("the sample table selects the right seat without sending any game RPCs", async () => {
+    const { page, close } = await open("/session/table-preview", { realtime: null });
+    const bank = page.getByLabel("Table bank").locator("strong");
+    await bank.getByText("₹600").waitFor();
+    assert.equal(await page.getByRole("button", { name: /Add one buy-in/ }).count(), 0);
+    await selectSeat(page, "Bea");
+    await page.getByRole("button", { name: "Add one buy-in for Bea" }).click();
+    await bank.getByText("₹700").waitFor();
+    assert.equal(await count(page, "Bea").textContent(), "2");
+    assert.equal(await count(page, "Cam").textContent(), "1");
+    await page.getByRole("button", { name: "Subtract one buy-in from Bea" }).click();
+    await bank.getByText("₹600").waitFor();
+    assert.equal(mock.calls.length, 0);
+    await close();
+  });
+
+  test("seven-player sessions switch to the scoreboard without losing controls", async () => {
+    const session = seedActive(["Aman", "Bina", "Cam", "Dev", "Eli", "Fia", "Gia"]);
+    const { page, close } = await open(`/session/${session.id}`, { pin: PIN, width: 320 });
+    await page.locator(".floorRoster").waitFor();
+    await selectSeat(page, "Gia");
+    await page.getByRole("button", { name: "Add one buy-in for Gia" }).click();
+    await waitFor(async () => (await count(page, "Gia").textContent()) === "2");
+    assert.equal(await count(page, "Aman").textContent(), "1");
+    assert.equal(await horizontalOverflow(page), 0);
+    await close();
+  });
+
   test("primary touch targets are at least 44px on a phone", async () => {
     const session = seedActive();
     const { page, close } = await open(`/session/${session.id}`, { pin: PIN, width: 320 });
+    await selectSeat(page, "Aman");
     await page.getByRole("button", { name: "Add one buy-in for Aman" }).waitFor();
     await page.waitForTimeout(1200); // let entrance animations settle
     const names = ["Add one buy-in for Aman", "Subtract one buy-in from Aman", "Remove Aman", "Copy invite link"];

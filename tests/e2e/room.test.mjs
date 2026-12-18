@@ -54,12 +54,9 @@ test("Game room resumes linked tables and quick buy-ins target the selected seat
           });
         });
         await page.goto(origin + "/session/" + id);
-        await page.locator(".seatCard").first().waitFor({ timeout: 8000 });
-        if (width === 1366) {
-          await page.getByRole("button", { name: "Select seat Priya" }).click({ timeout: 5000 });
-          await page.locator(".quickSeat button").click({ timeout: 5000 });
-          await page.locator(".quickSeat").getByText("₹1,500").waitFor({ timeout: 5000 });
-        }
+        await page.getByRole("button", { name: /^Select Priya / }).click({ timeout: 8000 });
+        await page.getByRole("button", { name: "Add one buy-in for Priya" }).click({ timeout: 5000 });
+        await page.getByRole("group", { name: "Buy-in controls" }).getByText("₹1,500 recorded").waitFor({ timeout: 5000 });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
         await page.evaluate(
           ({ k }) =>
