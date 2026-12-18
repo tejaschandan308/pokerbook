@@ -167,3 +167,14 @@ body .desk.game .ledger .seatNotice > a { color:#244a3c!important; background:tr
 body .desk.game .ledger .ledgerSeat { box-shadow:none; border-radius:0 }
 body .desk.game .ledger .ledgerSeats > button { min-height:48px!important; max-height:55px; flex-direction:row!important; gap:7px!important; padding:4px 12px!important }
 body .desk.game .ledger .ledgerSeats > button span { margin:0!important; text-transform:none; letter-spacing:0; font-family:var(--display)!important }
+/* Legacy CTA rules use !important and a high-specificity selector list. */
+html body .desk.ledger.ledgerHome .hostMat a.solid,
+html body .desk.game main.ledger .finishCard a.btn-terra {
+  color:#fffdf7!important;
+}
+html body .desk.game main.ledger .gameBanner .gameGold {
+  color:#244a3c!important; background:#e3ebe1;
+}
+html body .desk.ledger.ledgerHome .roomGrid .joinDesk input::placeholder {
+  color:#596456;
+}
