@@ -143,3 +143,27 @@ body .desk.game .ledgerSummary .gameBanner h1 {
 body .desk.game .ledgerSummary .payments {
   border:1px solid var(--rule); border-radius:10px;
 }
+
+/* Route styles loaded after the root stylesheet still carry legacy banner tokens. */
+body .desk.ledger .roomGrid { background:transparent; border:0; border-radius:0; overflow:visible }
+body .desk.ledger .roomGrid section { overflow:visible }
+body .desk.ledger .room .emptyBook { box-shadow:none; border-radius:0 }
+body .desk.ledger .seatNumber,
+body .desk.game .ledger :is(.listTitle span,.gameTrail > div) { background:#e3ebe1; color:#244a3c }
+body .desk.game .ledger .gameBanner {
+  --ink:#242822; --ink-soft:#465146; --ink-mute:#596456; --terra:#244a3c; --felt:#375c48;
+  --rule:#d8d9ce; --bg-card:#fffdf7;
+  background:transparent; padding:0 0 18px; border:0; border-bottom:1px solid var(--rule); border-radius:0; box-shadow:none;
+}
+body .desk.game .ledger .gameStats > div:last-child .tnum { color:var(--terra)!important }
+body .desk.ledger :is(a.solid, .startTable),
+body .desk.game .ledger :is(.btn-terra,.gameGold) {
+  color:#fffdf7!important; background:#244a3c; box-shadow:none; filter:none;
+}
+body .desk.game .ledger .gameGold { color:#244a3c!important; background:#e3ebe1; padding-inline:12px; min-height:44px }
+body .desk.game .ledger .gameGold:hover { background:#d2e2d2; color:#16382b!important }
+body .desk.game .ledger .seatNotice { box-shadow:none; border-radius:8px; background:transparent }
+body .desk.game .ledger .seatNotice > a { color:#244a3c!important; background:transparent; border:0; box-shadow:none; text-decoration:underline; text-underline-offset:3px; padding:0 }
+body .desk.game .ledger .ledgerSeat { box-shadow:none; border-radius:0 }
+body .desk.game .ledger .ledgerSeats > button { min-height:48px!important; max-height:55px; flex-direction:row!important; gap:7px!important; padding:4px 12px!important }
+body .desk.game .ledger .ledgerSeats > button span { margin:0!important; text-transform:none; letter-spacing:0; font-family:var(--display)!important }
