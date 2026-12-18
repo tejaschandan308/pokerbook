@@ -738,7 +738,7 @@ describe("copy and share", () => {
     await context.addInitScript(breakClipboard);
     await page.reload();
     await page.getByRole("button", { name: "Copy invite link" }).click();
-    const field = page.getByLabel("invite link");
+    const field = page.getByLabel("invite link", { exact: true });
     await field.waitFor();
     assert.match(await field.inputValue(), /\/session\/|\/s\//);
     await close();
