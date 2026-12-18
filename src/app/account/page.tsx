@@ -58,7 +58,7 @@ export default function Account() {
     return () => data.subscription.unsubscribe();
   }, []);
   return (
-    <main className="desk">
+    <main className="desk ledger ledgerSecondary">
       <Nav />
       <div className={user ? "wrap accounts member" : "wrap accounts"}>
         {!user && <Log />}

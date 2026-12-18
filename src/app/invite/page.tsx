@@ -95,7 +95,7 @@ export default function Invite() {
     }
   }
   return (
-    <main className="desk">
+    <main className="desk ledger ledgerSecondary">
       <Nav />
       <div className="wrap">
         <section className="pageBand">

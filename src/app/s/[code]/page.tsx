@@ -26,7 +26,7 @@ export default async function ShortSessionPage({
     .maybeSingle();
 
   if (error) {
-    return <main className="desk"><Nav/>
+    return <main className="desk ledger ledgerSecondary"><Nav/>
       <div className="wrap pageBand">
         <div><small>Table invite</small><h1>Connection interrupted</h1>
           <p>We couldn’t reach the table. Check your connection and try again.</p></div>

@@ -1,0 +1,81 @@
+/* Extend The Table's shared shell to screens outside the game flow. */
+body .desk.ledgerSecondary :is(h2, .clubBox h2, .guestLogin h2) {
+  font: 680 clamp(21px, 3vw, 27px)/1.15 var(--display);
+  letter-spacing: -.045em;
+}
+body .desk.ledgerSecondary .guestLogin h2 { font-size: clamp(30px, 6vw, 44px); }
+body .desk.ledgerSecondary .pageBand small {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--terra);
+}
+body .desk.ledgerSecondary .pageBand p { color: var(--ink-soft); }
+body .desk.ledgerSecondary :is(.guestLogin, .performance, .clubGuide, .practice > .tabletop) {
+  background: radial-gradient(ellipse at 14% 10%, #254c406e, transparent 75%), var(--bg-card);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  box-shadow: none;
+}
+body .desk.ledgerSecondary :is(.clubBox, .panel, .practice, .emptyBook, .book, .record, .monthly, .keyFigures > div, .profileEdit) {
+  background-color: var(--bg-card);
+  border-radius: 16px;
+  box-shadow: none;
+}
+body .desk.ledgerSecondary .member > .club > .panel { background: transparent; border: none; }
+body .desk.ledgerSecondary :is(.monthHeading, .profileEdit, .clubBox, .clubGuide) { min-width: 0; }
+body .desk.ledgerSecondary .profileEdit .photoInput { background: var(--bg-inset); color: var(--ink); }
+body .desk.ledgerSecondary :is(.action, .member .entry button, .seatNotice button) {
+  background: var(--bg-inset);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: 9px;
+}
+body .desk.ledgerSecondary :is(.action, .member .entry button, .seatNotice button):enabled:hover {
+  background: var(--bg-elev);
+  border-color: var(--terra);
+}
+html body .desk.ledgerSecondary :is(.solid, .club .primary, .accounts .panel form .action, .seatNotice form button) {
+  background: var(--terra);
+  color: #082e23 !important;
+  border: 1px solid var(--terra);
+  min-height: 48px;
+  border-radius: 9px;
+  box-shadow: none;
+  font: 720 14px/1.2 var(--display);
+}
+html body .desk.ledgerSecondary :is(.solid, .club .primary, .accounts .panel form .action, .seatNotice form button):is(a, :enabled):hover {
+  background: #c4f9de;
+  border-color: #c4f9de;
+  box-shadow: none;
+  filter: none;
+}
+/* Keep the Google sign-in control recognizable without a bright white panel. */
+body .desk.ledgerSecondary .accounts .googleLogin button {
+  background: var(--bg-inset);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: 9px;
+}
+body .desk.ledgerSecondary .accounts .googleLogin button:hover { background: var(--bg-elev); }
+body .desk.ledgerSecondary .accounts .googleLogin span { color: var(--ink-soft); }
+body .desk.ledgerSecondary :is(.clubTabs, .accountTabs) button:focus-visible,
+body .desk.ledgerSecondary :is(textarea, summary):focus-visible { outline: 2px solid var(--terra); outline-offset: 3px; }
+body .desk.ledgerSecondary .plot :is(button:enabled:hover, [aria-pressed="true"]),
+body .desk.ledgerSecondary .clubBox .seats label:has(:checked) {
+  background: var(--bg-elev);
+  color: var(--terra);
+  border-color: var(--terra);
+  box-shadow: inset 0 -2px var(--terra);
+}
+body .desk.ledgerSecondary .winBar { background: var(--pos); }
+body .desk.ledgerSecondary .lossBar { background: var(--neg); }
+body .desk.ledgerSecondary [role="alert"] { background: #392b2d !important; color: var(--neg) !important; }
+body .desk.ledgerSecondary .practice .action { min-height: 44px; }
+@media (max-width: 400px) {
+  body .desk.ledger .deskNav div a { padding-inline: 6px; font-size: 12px; }
+  body .desk.ledgerSecondary .keyFigures > div { padding: 12px; }
+}
+body .desk.ledgerSecondary .clubGuide { padding: clamp(16px, 4vw, 30px); }
+body .desk.ledgerSecondary .clubGuide h2 { margin-top: 0; }
+html body .desk.ledgerSecondary a.solid { display: inline-flex; align-items: center; justify-content: center; }

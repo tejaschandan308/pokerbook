@@ -182,7 +182,7 @@ export default function Clubs() {
       </a>
     ));
   return (
-    <main className="desk">
+    <main className="desk ledger ledgerSecondary">
       <Nav />
       <div className="wrap clubPage">
         {club && <a href="/clubs">← All clubs</a>}

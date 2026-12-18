@@ -37,4 +37,4 @@ function Practice() {
   </section>
 }
 
-export default function Learn(){return <main className="desk"><Nav/><div className="club mx-auto max-w-lg pt-10"><Practice/></div></main>}
+export default function Learn(){return <main className="desk ledger ledgerSecondary"><Nav/><div className="club mx-auto max-w-lg pt-10"><Practice/></div></main>}
