@@ -97,6 +97,10 @@ html body :is(.desk.ledger,.desk.game:has(main.ledger)) :is(a.solid,.gameGold,.b
 html body :is(.desk.ledger,.desk.game:has(main.ledger)) :is(a.solid,.gameGold,.btn-terra,.startTable,.ledgerStartBar .btn-primary,.ledgerCommit):is(a,:enabled):hover {
   background:#c4f9de; color:#082e23!important; border-color:#c4f9de;
 }
+/* The count and summary have their own context-aware back links. */
+html body .desk.game:has(main.ledger .gameBanner) .deskNav { display:none; }
+html body .desk.game main.ledger .payments .ledgerCommit { background:#a5f3ce!important; border-color:#a5f3ce!important; }
+html body .desk.game main.ledger .payments .ledgerCommit:hover { background:#c4f9de!important; }
 html body .desk.game main.ledger .gameBanner {
   --ink:#f1faf5; --ink-soft:#b7cdc4; --ink-mute:#9ab6ac; --terra:#a5f3ce; --felt:#a5f3ce;
   --rule:#395650; --bg-card:#142429;
