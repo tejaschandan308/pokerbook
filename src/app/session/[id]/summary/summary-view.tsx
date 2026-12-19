@@ -291,8 +291,8 @@ export function SummaryView({ sessionId }: { sessionId: string }) {
         }}
       />
       <div
-        style={{ maxWidth: 1112, margin: "0 auto", padding: "0 16px calc(64px + env(safe-area-inset-bottom))" }}
-        className="sm:px-10"
+        style={{ maxWidth: "var(--container)", margin: "0 auto", paddingBottom: "calc(64px + env(safe-area-inset-bottom))" }}
+        className="settlementWrap"
       >
         <div style={{ position: "relative" }}>
 

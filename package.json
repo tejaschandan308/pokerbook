@@ -16,6 +16,8 @@
     "test:db": "node --test tests/db/acceptance.test.mjs tests/db/cutover-guards.test.mjs tests/db/accounts.test.mjs tests/db/clubs.test.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "@supabase/supabase-js": "^2.105.4",
     "framer-motion": "^12.38.0",
     "next": "^15.5.18",

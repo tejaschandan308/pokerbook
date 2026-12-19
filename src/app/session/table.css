@@ -1,8 +1,4 @@
 .desk.game {
-  --chip-a: #72d99f;
-  --chip-b: #d85e44;
-  --chip-c: #263c35;
-  --chip-d: #d9a032;
   padding-bottom: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -30,23 +26,16 @@
 }
 .gameTrail > div {
   border-radius: 24px;
-  background: #e1ece4;
+  background: var(--bg-elev);
   padding: 4px 14px;
   display: flex;
 }
 .gameTrail span {
-  color: #15553f !important;
+  color: var(--ink-soft) !important;
   letter-spacing: 0.07em !important;
 }
 .gameBanner {
-  --ink: #fff9e9;
-  --ink-soft: #d7ede3;
-  --ink-mute: #c3dfd4;
-  --terra: #ffda86;
-  --felt: #9aefbf;
-  --rule: #ffffff38;
-  --bg-card: #ffffff0d;
-  background: radial-gradient(ellipse at 85% 0%, #18664f, transparent 68%), #073e30;
+  background: var(--bg-elev);
   color: var(--ink);
   display: grid;
   align-items: center;
@@ -109,8 +98,8 @@
   margin-top: 30px;
 }
 .listTitle span {
-  background: #dcebe1;
-  color: #17563e;
+  background: var(--bg-elev);
+  color: var(--gold);
   font-size: 14px;
   padding: 2px 10px;
   border-radius: 20px;
@@ -119,8 +108,8 @@
   margin-top: 14px !important;
 }
 .game .seats > button {
-  border-color: #95ac9e !important;
-  color: #166249 !important;
+  border-color: var(--rule-strong) !important;
+  color: var(--gold) !important;
 }
 .game .seats > button:hover {
   background: #e5eee7 !important;
@@ -150,11 +139,11 @@
   letter-spacing: 0;
 }
 .game .btn-terra {
-  background: #0c503e;
-  color: white;
+  background: var(--gold);
+  color: var(--on-gold);
 }
 .game .btn-terra:hover {
-  background: #18694f;
+  background: var(--gold-hover);
 }
 .game [role="dialog"] {
   border-radius: 19px;
@@ -173,7 +162,7 @@
 }
 .finishCard,
 .payments {
-  background: white;
+  background: var(--bg-elev);
   padding: clamp(16px, 2vw, 26px);
   border: 1px solid var(--rule);
   margin-top: 24px;
@@ -237,7 +226,7 @@
 }
 .payments [role="group"] {
   padding: 4px;
-  background: #edf2ee;
+  background: var(--bg-elev);
   border-radius: 12px;
 }
 .payments [role="group"] button {
@@ -246,8 +235,8 @@
   padding: 0 6px !important;
 }
 .payments [aria-pressed="true"] {
-  background: #27664b !important;
-  color: white !important;
+  background: var(--gold) !important;
+  color: var(--on-gold) !important;
 }
 .game [aria-labelledby="standing-heading"] .seatIcon {
   margin: 16px 0 0 14px;
@@ -360,7 +349,7 @@
 .seatNotice {
   padding: 12px 18px;
   margin-top: 14px;
-  background: #e4efe7;
+  background: var(--bg-elev);
   border-radius: 14px;
   justify-content: space-between;
   font-size: 14px;
@@ -370,7 +359,7 @@
   border-radius: 9px;
   padding: 11px 12px;
   min-height: 44px;
-  background: white;
+  background: var(--bg-elev);
   color: var(--terra);
   font-weight: 600;
   max-width: 100%;
@@ -384,8 +373,8 @@
 }
 .seatNotice form button,
 .seatNotice button.solid {
-  background: #0c503e;
-  color: white;
+  background: var(--gold);
+  color: var(--on-gold);
 }
 .seatNotice :disabled {
   opacity: 0.6;
@@ -406,14 +395,14 @@
 }
 .ovalStage {
   min-height: 380px;
-  background: radial-gradient(ellipse, #1a5539, #061710 73%);
+  background: radial-gradient(ellipse, var(--bg-elev), var(--bg) 73%);
 }
 .ovalRail {
   position: absolute;
   inset: 12% 8%;
   border: 15px solid #262a24;
   border-radius: 999px;
-  background: url("/felt-grain.svg"), radial-gradient(ellipse, #216d47, #0a3824);
+  background: url("/felt-grain.svg"), radial-gradient(ellipse, var(--rule-strong), var(--bg-card));
   box-shadow:
     0 12px 28px #000a,
     inset 0 4px 15px #000b,
@@ -457,9 +446,9 @@
   gap: 9px;
   padding: 11px 8px;
   text-align: left;
-  border: 1px solid #41694e;
+  border: 1px solid var(--rule-strong);
   box-shadow: 0 5px 14px #0006;
-  background: linear-gradient(125deg, #193e2d, #10281e);
+  background: var(--bg-elev);
   min-height: 66px;
 }
 .ovalPlayer div {
@@ -475,7 +464,7 @@
   font-size: 14px;
 }
 .ovalPlayer small {
-  color: #c9dfd4;
+  color: var(--ink-soft);
 }
 .ovalPlayer span {
   border: 1px solid #d6bc76;
@@ -484,14 +473,14 @@
   text-align: center;
   line-height: 30px;
   color: #ffe8ab;
-  background: #10251d;
+  background: var(--bg-elev);
 }
 .ovalPlayer:is([aria-pressed="true"], :hover) {
   border-color: #eac479;
   box-shadow:
     0 0 0 1px #cca558,
     0 0 20px #dbb46940;
-  background: #234934;
+  background: var(--bg-elev);
 }
 .quickSeat {
   padding: 22px;

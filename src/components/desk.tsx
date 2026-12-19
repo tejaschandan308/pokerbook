@@ -6,43 +6,73 @@ import { usePathname } from "next/navigation";
 import { formatPnL, formatCurrency, plural } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 
-export function Nav() {
+import { PlayerAvatar } from "./ui/avatar";
+import type { Profile } from "@/app/account/profile-editor";
+
+type NavProps = {
+  accountProfile?: Profile | null;
+  onProfile?: (profile: Profile | null) => void;
+};
+
+export function Nav({ accountProfile, onProfile }: NavProps) {
   const path = usePathname();
-  const [signed, setSigned] = useState(false);
+  const [user, setUser] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<Profile | null>(null);
+  const signed = !!user;
+  const profile = signed ? (accountProfile === undefined ? loaded : accountProfile) : null;
   useEffect(() => {
-    const listener = supabase?.auth.onAuthStateChange((_, session) => setSigned(!!session));
+    const listener = supabase?.auth.onAuthStateChange((_, session) => setUser(session?.user.id ?? null));
     return () => listener?.data.subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    // My Games already loads the profile for its editor.
+    if (accountProfile !== undefined) return;
+    if (!user || !supabase) {
+      setLoaded(null);
+      onProfile?.(null);
+      return;
+    }
+    const controller = new AbortController();
+    void supabase
+      .from("pb_profiles")
+      .select("handle,display_name,avatar")
+      .abortSignal(controller.signal)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setLoaded(data);
+        onProfile?.(data);
+      });
+    return () => controller.abort();
+  }, [user, accountProfile, onProfile]);
   return (
-    <nav className="deskNav">
-      <Link className="brand" href="/">
+    <nav className="loungeNav" aria-label="Main">
+      <Link className="wordmark" href="/" aria-label="Pokerbook">
         <svg
-          viewBox="0 0 40 44"
-          width="38"
-          height="44"
+          viewBox="0 0 34 30"
+          width="31"
+          height="28"
           aria-hidden="true"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="1.45"
+          strokeLinejoin="round"
         >
-          <path d="M20 2C14 11 2 16 2 25A10 10 0 0 0 18 33Q18 38 13 41H27Q22 38 22 33A10 10 0 0 0 38 25C38 16 26 11 20 2Z" />
+          <path d="M3 7H1v18q9-2 16 3 7-5 16-3V7h-2M15 6Q11 3 5 3v18q7 0 12 4 5-4 12-4V3q-6 0-10 3" />
           <path
             fill="currentColor"
             stroke="none"
-            d="M20 10C16 16 8 20 8 25A6 6 0 0 0 20 25A6 6 0 0 0 32 25C32 20 24 16 20 10Z"
+            d="M17 7C14 11 10 13 10 16c0 4 5 4 6 2l-1 4h4l-1-4c2 2 6 2 6-2 0-3-4-5-7-9Z"
           />
         </svg>
-        Pokerbook
+        <span>
+          Poker<b>book</b>
+        </span>
       </Link>
-      {path !== "/" && path !== "/new" && !path.startsWith("/session/") && (
-        <Link className="navHost solid" href="/new">
-          ＋ New session
-        </Link>
-      )}
-      <div>
+      <div className="destinations">
         {[
-          ["/", "Game room"],
-          ["/account", "My games"],
+          ["/", "Game Room"],
+          ["/account", "My Games"],
           ["/clubs", "Clubs"],
           ["/practice", "Practice"],
         ].map(([url, label]) => (
@@ -55,58 +85,49 @@ export function Nav() {
                 : undefined
             }
           >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinejoin="round"
-            >
-              <path
-                d={
-                  url === "/"
-                    ? "M3 10L12 3 21 10V21H14V14H10V21H3Z"
-                    : url === "/account"
-                      ? "M3 3V21H22M8 17V11M13 17V5M18 17V8"
-                      : url === "/clubs"
-                        ? "M15 8A4 4 0 1 1 7 8 4 4 0 1 1 15 8M3 21V19Q3 15 11 15T19 19V21M18 4Q24 8 18 12M19 15Q23 16 23 21"
-                        : "M12 2L21 12 12 22 3 12ZM12 8L15 12 12 16 9 12Z"
-                }
-              />
-            </svg>
             {label}
           </Link>
         ))}
       </div>
-      <Link href="/account#login" className="sign" aria-label={signed ? "Account" : "Sign in"}>
-        <svg
-          width="19"
-          height="19"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21v-2c0-7 16-7 16 0v2" />
-        </svg>
-        {signed ? "Account" : "Sign in"}
+      <Link href="/account#login" className="userPill" aria-label={signed ? "Account" : "Sign in"}>
+        {profile ? (
+          <PlayerAvatar name={profile.display_name || profile.handle} photo={profile.avatar} />
+        ) : (
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21v-2c0-7 16-7 16 0v2" />
+          </svg>
+        )}
+        <span>{profile ? "@" + profile.handle : signed ? "Account" : "Sign in"}</span>
+      </Link>
+      <Link className="goldAction" href="/new">
+        <span aria-hidden="true">＋</span> New Session
       </Link>
     </nav>
   );
 }
 
-type Result = { id: string; name: string; date: string; paid: number; out: number };
+export type Result = { id: string; name: string; date: string; paid: number; out: number };
 const key = "pokerbook.results.v1";
 function today() {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
-export function Log({ compact = false }: { compact?: boolean }) {
+export function Log({
+  compact = false,
+  onResults,
+}: {
+  compact?: boolean;
+  onResults?: (rows: Result[]) => void;
+}) {
   const [rows, setRows] = useState<Result[]>([]);
   const [open, setOpen] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -122,6 +143,9 @@ export function Log({ compact = false }: { compact?: boolean }) {
     window.addEventListener("storage", read);
     return () => window.removeEventListener("storage", read);
   }, []);
+  useEffect(() => {
+    onResults?.(rows);
+  }, [rows, onResults]);
   function save(next: Result[]) {
     try {
       localStorage.setItem(key, JSON.stringify(next));

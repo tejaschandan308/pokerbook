@@ -1,0 +1,723 @@
+/* Shared frame */
+html body .desk {
+  --rail: 0px;
+  padding-left: 0;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+body .desk :is(.wrap, .accounts.member, .settlementWrap) {
+  width: min(calc(100% - 2 * var(--gutter)), var(--container));
+  max-width: var(--container);
+  margin: clamp(24px, 3vw, 40px) auto;
+}
+.desk :is(a, button, input, select, summary, textarea):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.loungeNav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px max(var(--gutter), (100% - var(--container))/2);
+  background: #111728;
+  border-bottom: 1px solid var(--rule);
+  font: 600 13px/1.3 var(--display);
+}
+.loungeNav a,
+.desk .goldAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 8px;
+}
+.loungeNav .wordmark {
+  padding: 0;
+  font-size: 19px;
+  letter-spacing: -0.04em;
+  font-weight: 750;
+  margin-right: 14px;
+}
+.wordmark :is(svg, b) {
+  color: var(--gold);
+}
+.destinations {
+  display: flex;
+  gap: 5px;
+  color: var(--ink-2);
+}
+.destinations a:hover,
+.userPill:hover {
+  background: var(--bg-elev);
+}
+.destinations [aria-current] {
+  background: var(--tint);
+  color: var(--gold);
+}
+.loungeNav .userPill {
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--rule-strong);
+  background: #182037;
+}
+.userPill span:last-child {
+  max-width: 125px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk .goldAction {
+  color: var(--on-gold);
+  background: linear-gradient(155deg, #f7d675, #e7a721);
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 1px #ffe49955,
+    0 4px 14px #ffbf290f;
+  white-space: nowrap;
+}
+.desk .goldAction:hover,
+.activeTable:hover .goldAction {
+  filter: brightness(1.09);
+  box-shadow: 0 3px 18px #ffc74b22;
+}
+.dashboard,
+.clubPreview,
+.firstGame {
+  overflow-wrap: anywhere;
+}
+body .desk .dashboard p,
+.desk .firstGame p,
+.desk .practiceRoom p {
+  color: var(--ink-soft);
+  font: 400 14px/1.55 var(--display);
+  margin: 4px 0 0;
+}
+.welcome h1,
+.firstGame h1 {
+  font-weight: 730;
+  font-size: clamp(24px, 3vw, 29px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(22px, 3vw, 42px);
+  padding: var(--gap);
+  margin: var(--gap) 0;
+  border: 1px solid var(--rim);
+  border-radius: var(--radius);
+  background:
+    url("/lounge.svg") right top / auto 250px no-repeat,
+    linear-gradient(132deg, #182138, #111728 64%, #101523);
+  box-shadow: inset 0 0 22px #edb63f05;
+}
+.roleBadge,
+.liveBadge,
+.learnPanel a > span {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font: 600 11px/1.25 var(--display);
+  color: var(--gold);
+  border: 1px solid var(--rim);
+  background: var(--tint);
+}
+.hero .roleBadge,
+.liveBadge {
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  font-weight: 700;
+}
+body .desk .hero h2 {
+  font: 730 29px/1.15 var(--display);
+  letter-spacing: -0.04em;
+  margin: 12px 0 0;
+}
+body .desk .hero div:first-child h2 {
+  font-size: clamp(34px, 3.4vw, 40px);
+}
+.hero .goldAction,
+.hero form {
+  margin-top: 17px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.hero .goldAction {
+  padding-inline: 24px;
+}
+.hero small,
+.dashboard small,
+.clubPreview small,
+.rankings small {
+  display: block;
+  color: var(--ink-mute);
+  font: 450 12px/1.55 var(--display);
+  margin-top: 5px;
+}
+.hero small::before {
+  content: "●";
+  color: var(--gold);
+  margin-right: 6px;
+}
+.divider {
+  color: var(--gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  gap: 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  width: 1px;
+  background: var(--rule-strong);
+}
+.hero form {
+  display: flex;
+  gap: 10px;
+}
+body .desk .hero input#code {
+  flex: 1;
+  background: #192239;
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+  border-radius: 8px;
+  font: 500 16px var(--font-jetbrains-mono);
+  letter-spacing: 0.12em;
+  padding: 0 14px;
+  width: 100%;
+  min-height: 40px;
+}
+.hero input::placeholder {
+  font: 450 14px var(--display);
+  letter-spacing: 0;
+}
+.hero button {
+  padding: 0 18px;
+  background: var(--tint);
+  color: var(--gold);
+  border-radius: 8px;
+  border: 1px solid var(--rim);
+  font-weight: 650;
+}
+.hero button:hover {
+  border-color: var(--gold);
+}
+.roomColumns,
+.practiceGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.08fr) minmax(300px, 1fr);
+  gap: var(--gap);
+}
+.roomColumns aside {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  min-width: 0;
+}
+.sectionTitle,
+.learnPanel a,
+.firstGame {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+body .desk .roomColumns h2,
+body .desk .accounts .log h2 {
+  font: 700 18px/1.3 var(--display);
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.roomColumns h3,
+.clubPreview strong {
+  font-weight: 670;
+  font-size: 15px;
+  letter-spacing: -0.015em;
+}
+.roomColumns > div > .sectionTitle,
+.learnPanel h2 {
+  min-height: 28px;
+}
+.sectionTitle a,
+.sideCard > a:not(.clubPreview),
+.dashboard [role="alert"] button {
+  font: 600 13px/1.5 var(--display);
+  color: var(--gold);
+  flex: none;
+}
+.sectionTitle a:hover,
+.sideCard > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sideCard,
+.firstGame,
+.rankings,
+.activeTable {
+  background: linear-gradient(115deg, #151d30, #121828);
+  border: 1px solid var(--rule);
+  padding: 16px;
+  border-radius: var(--radius);
+}
+.roomColumns > div .sideCard,
+.activeTable {
+  margin-top: 12px;
+}
+body .desk .sideCard p {
+  font-size: 13px;
+  margin-top: 6px;
+}
+body .desk .sideCard h2 {
+  font-size: 15px;
+}
+.learnPanel,
+.recent {
+  margin-top: 26px;
+}
+.learnPanel a > span {
+  color: var(--ink-soft);
+  background: var(--bg-elev);
+  border-color: var(--rule-strong);
+  white-space: nowrap;
+}
+.learnPanel a:hover {
+  border-color: var(--gold);
+}
+body .desk .dashboard .log {
+  margin: 0;
+}
+.dashboard .logHead .outlineBtn {
+  font-size: 13px;
+  padding: 8px 12px;
+  color: var(--gold);
+}
+body .desk .dashboard .log > p {
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+.desk .emptyBook {
+  justify-content: flex-start;
+  padding: 18px;
+  gap: 16px;
+}
+.clubPreview,
+.desk .clubPage a.clubPreview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.clubPreview:last-child {
+  padding-bottom: 0;
+}
+.clubPreview + .clubPreview {
+  border-top: 1px solid var(--rule);
+}
+.clubPreview strong {
+  font-size: 14px;
+}
+.clubPreview b {
+  margin-left: auto;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--gold);
+}
+.clubPreview:hover strong {
+  color: var(--gold);
+}
+.clubPreview small {
+  margin-top: 2px;
+  font-size: 11px;
+}
+.monogram,
+.loungeNav .seatIcon,
+.faces span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--tint);
+  border: 1px solid var(--rim);
+  color: var(--gold);
+  font: 650 15px var(--display);
+}
+.loungeNav .seatIcon,
+.faces span {
+  width: 23px;
+  height: 23px;
+  font-size: 11px;
+}
+.quickStats h2 {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 10px;
+}
+.quickStats > strong {
+  display: block;
+  margin-top: 10px;
+  font: 700 24px/1.1 var(--display);
+  letter-spacing: -0.025em;
+}
+.quickStats dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 18px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.quickStats dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.quickStats dt {
+  color: var(--ink-soft);
+}
+.quickStats dd {
+  font-weight: 650;
+}
+.sideCard > a:not(.clubPreview) {
+  display: block;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.activeTable {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr auto;
+  align-items: center;
+  gap: 16px;
+  border-color: #e8b340aa;
+  box-shadow: 0 4px 25px #f1bc3214;
+  background: linear-gradient(105deg, #19233a, #151c2e);
+}
+.activeTable:hover {
+  border-color: var(--gold);
+}
+.activeTable h3 {
+  margin-top: 6px;
+}
+.activeTable .goldAction,
+.firstGame .goldAction {
+  font-size: 13px;
+  min-height: 40px;
+}
+.tableNumbers {
+  display: grid;
+  gap: 6px;
+  color: var(--ink-soft);
+  padding: 10px 0 10px 20px;
+  border-left: 1px solid var(--rule-strong);
+  font-size: 13px;
+}
+.tableNumbers b {
+  color: var(--ink);
+  font-weight: 600;
+  margin-left: 3px;
+}
+.faces {
+  display: flex;
+  margin-top: 6px;
+}
+.faces span {
+  background: #303d60;
+  border-color: var(--bg);
+  margin-right: -4px;
+  color: var(--ink);
+}
+.faces span:nth-child(even) {
+  background: #755b37;
+}
+.liveBadge {
+  color: var(--neg);
+  background: #f2575024;
+  border-color: #ff827f26;
+  gap: 5px;
+}
+.liveBadge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+    box-shadow: 0 0 0 4px #ff827f20;
+  }
+}
+/* Account, directory and practice */
+body .desk .clubGrid .clubBox {
+  padding: 20px;
+}
+body .desk.ledgerSecondary :is(.clubBox, .rankings, .practice, .monthly) h2 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+body .desk .member .memberTop {
+  margin-bottom: 16px;
+}
+body .desk .memberTop > .identity > .seatIcon {
+  width: 48px;
+  height: 48px;
+  font-size: 18px;
+}
+body .desk .keyFigures > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+body .desk.ledger .pageBand small,
+.ledgerLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+body .desk.ledgerSecondary .performance {
+  padding: 22px;
+  border-radius: var(--radius);
+}
+.firstGame {
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+body .desk .firstGame h1 {
+  font: 700 20px/1.25 var(--display);
+  letter-spacing: -0.025em;
+}
+.desk .member #login {
+  padding-bottom: 0;
+}
+.desk .club .goldAction:hover {
+  color: var(--on-gold);
+}
+.desk .practice {
+  margin: 0;
+  min-width: 0;
+  padding: clamp(14px, 3vw, 28px);
+}
+.desk .practice h2 {
+  margin: 18px 0 6px;
+}
+body .desk.ledgerSecondary .practice .tabletop {
+  background: radial-gradient(ellipse at center, #243150, #101729);
+  padding-block: 32px;
+}
+.desk .deal span {
+  box-shadow: 0 3px 0 #080d1c;
+  color: #151e33;
+}
+.desk .deal .ruby {
+  color: #bd3243;
+}
+.rankings {
+  padding: 20px;
+}
+.rankings ol {
+  margin-block: 12px;
+}
+.rankings li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  border-top: 1px solid var(--rule);
+  padding: 10px 0;
+}
+.rankings b {
+  color: var(--gold);
+  font: 500 12px var(--font-jetbrains-mono);
+}
+@media (max-width: 960px) {
+  .loungeNav {
+    gap: 6px 10px;
+  }
+  .destinations {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    border-top: 1px solid var(--rule);
+    padding-top: 6px;
+  }
+  .loungeNav a,
+  .loungeNav .goldAction {
+    min-height: 44px;
+  }
+  .roomColumns,
+  .practiceGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roomColumns aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero {
+    gap: 14px;
+  }
+  .hero button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    background-size:
+      auto 148px,
+      cover;
+    background-position:
+      right -20px top,
+      center;
+  }
+  .divider {
+    flex-direction: row;
+    font-size: 11px;
+  }
+  .divider::before,
+  .divider::after {
+    width: auto;
+    height: 1px;
+  }
+  .hero :is(.goldAction, form, button),
+  .desk .activeTable .goldAction,
+  .firstGame .goldAction {
+    min-height: 44px;
+  }
+  .hero .goldAction {
+    width: 100%;
+  }
+  .hero small {
+    display: none;
+  }
+  body .desk .hero h2 {
+    font-size: 24px;
+    margin-top: 7px;
+  }
+  .roomColumns aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .activeTable {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .activeTable .goldAction {
+    grid-column: 1/-1;
+  }
+  .tableNumbers {
+    padding-left: 12px;
+  }
+  .tableNumbers b {
+    display: block;
+    margin-left: 0;
+  }
+  .learnPanel a > span {
+    display: none;
+  }
+  .roomColumns h3 {
+    font-size: 14px;
+  }
+  .dashboard .roomRow {
+    grid-template-columns: 54px 1fr auto;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .dashboard .roomRow span:nth-child(3) {
+    display: none;
+  }
+  .dashboard .roomRow strong {
+    font-size: 13px;
+  }
+  .dashboard .logHead {
+    gap: 6px;
+  }
+  .dashboard .logHead .outlineBtn {
+    min-height: 44px;
+  }
+  .loungeNav .userPill span:last-child {
+    display: none;
+  }
+  .loungeNav .wordmark {
+    margin: 0;
+    font-size: 17px;
+    gap: 4px;
+  }
+  .loungeNav .wordmark svg {
+    width: 26px;
+  }
+  .loungeNav a {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .loungeNav .goldAction {
+    padding: 0 9px;
+    gap: 3px;
+  }
+  .loungeNav .userPill {
+    padding: 0;
+    width: 44px;
+  }
+  .sectionTitle a,
+  .sideCard > a:not(.clubPreview) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  body .desk .accounts .accountTabs button {
+    font-size: 13px;
+  }
+  .desk .practice .action {
+    font-size: 13px;
+    padding: 8px 4px;
+  }
+}
+@media (max-width: 380px) {
+  .loungeNav {
+    gap: 5px;
+  }
+  .loungeNav .wordmark {
+    font-size: 15px;
+  }
+  .loungeNav .wordmark svg {
+    width: 22px;
+  }
+  .loungeNav a,
+  .loungeNav .goldAction {
+    padding: 0 5px;
+  }
+  .destinations {
+    gap: 0;
+  }
+  .hero form {
+    flex-direction: column;
+  }
+  body .desk .roomColumns h2 {
+    font-size: 16px;
+  }
+  .roomColumns > div > .sectionTitle {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .desk .practice .action {
+    font-size: 12px;
+  }
+}

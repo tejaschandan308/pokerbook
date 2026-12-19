@@ -95,9 +95,18 @@ test("Game room resumes linked tables and quick buy-ins target the selected seat
           }),
         );
         await page.goto(origin + "/");
-        await page.getByText("Resume →").waitFor({ timeout: 4000 });
+        await page.getByText("Resume session →").waitFor({ timeout: 8000 });
+        await page.getByText("8 players at the table").waitFor({ timeout: 8000 });
+        await page.getByText("₹7,500", { exact: true }).waitFor({ timeout: 4000 });
+        const code = page.getByLabel("Session code");
+        await code.evaluate((field) => {
+          const clipboardData = new DataTransfer();
+          clipboardData.setData("text/plain", "https://example.com/s/Friday88?from=club");
+          field.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+        });
+        assert.equal(await code.inputValue(), "Friday88");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-        await page.getByText("Resume →").click();
+        await page.getByText("Resume session →").click();
         await page.waitForURL(origin + "/session/" + id);
         await page.close();
       }),

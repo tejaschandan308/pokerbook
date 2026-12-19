@@ -1,41 +1,44 @@
 @import "tailwindcss";
 
-/* ─── Design tokens — Felt Night (dark default) ─────────────────────────── */
 :root {
-  /* backgrounds */
-  --bg: #101719;
-  --bg-elev: #172225;
-  --bg-card: #203034;
-  --bg-inset: #0b1214;
-
-  /* text */
-  --ink: #f5f5ee;
-  --ink-2: #dce5e4;
-  --ink-soft: #b0c1c1;
-  --ink-mute: #92a6a7;
-
-  /* dividers */
-  --rule: rgba(242, 234, 213, 0.10);
-  --rule-strong: rgba(242, 234, 213, 0.20);
-
-  /* accents */
-  --terra: #95e6be;
-  --terra-deep: #55ae89;
-  --felt: #4f8262;
-  --felt-deep: #356548;
-  --red: #e76b5c;
-  --red-deep: #b33f31;
-  --gold: #ddb66a;
-
-  /* result colors */
-  --pos: #8bc79a;
-  --neg: #e76b5c;
-
-  /* chip palette */
-  --chip-a: #95e6be;
-  --chip-b: #4f8262;
-  --chip-c: #0b1214;
+  --container: 1176px;
+  --gutter: clamp(16px, 5vw, 64px);
+  --gap: clamp(18px, 2.1vw, 28px);
+  --radius: 12px;
+  --font-geist-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-jetbrains-mono: "JetBrains Mono", monospace;
+  --display: var(--font-geist-sans);
+  --font-instrument-serif: var(--display);
+  --bg: #0b0e17;
+  --bg-card: #131a2b;
+  --bg-elev: #1e263a;
+  --bg-inset: #101626;
+  --ink: #f6f8ff;
+  --ink-2: #dfe5f3;
+  --ink-soft: #b7c1d6;
+  --ink-mute: #99a6c0;
+  --rule: #ffffff17;
+  --rule-strong: #36425e;
+  --gold: #f3c354;
+  --gold-hover: #ffda78;
+  --on-gold: #241904;
+  --tint: #edba391f;
+  --rim: #e5b74d55;
+  --pos: var(--gold);
+  --neg: #ff827f;
+  --red: var(--neg);
+  --red-deep: #a33e48;
+  --terra: var(--gold);
+  --terra-deep: #dfaa33;
+  --felt: var(--gold);
+  --felt-deep: var(--bg-elev);
+  --panel: var(--bg-card);
+  --metal: var(--gold);
+  --chip-a: var(--gold);
+  --chip-b: var(--neg);
+  --chip-c: var(--bg-elev);
   --chip-d: #ddb66a;
+  color-scheme: dark;
 }
 
 /* ─── Tailwind v4 theme mapping ──────────────────────────────────────────── */

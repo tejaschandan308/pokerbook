@@ -8,10 +8,9 @@ import { generateSessionCode } from "@/lib/session-links";
 import { storePin } from "@/lib/pin-auth";
 import { formatCurrency } from "@/lib/format";
 import { ShareLink } from "./share-link";
+import { ClubPreview, type Club, type ClubHome as Home } from "@/components/club-preview";
 import "./clubs.css";
 
-type Club = { id: string; name: string; owner: string | null; accepted: boolean };
-type Home = { handle: string; clubs: Club[]; friends: string[] };
 type EventInfo = { id: string; name: string; buyin: number; cadence: 0 | 7 | 14; due: string };
 type Details = {
   members: { handle: string; games: number; wins: number }[];
@@ -46,7 +45,10 @@ export default function Clubs() {
   const event = typeof panel === "object" ? panel : undefined;
 
   async function load() {
-    if (!supabase) throw Error("Clubs need a database connection.");
+    if (!supabase) {
+      setHome(null);
+      return;
+    }
     const {
       data: { session },
     } = await supabase.auth.getSession();
@@ -69,6 +71,7 @@ export default function Clubs() {
     setHome(data);
   }
   useEffect(() => {
+    if (location.hash === "#create") setPanel("create");
     load().catch((e) => setError(e.message));
     const sub = supabase?.auth.onAuthStateChange((type) => {
       if (type === "SIGNED_OUT") {
@@ -199,7 +202,9 @@ export default function Clubs() {
                   (club.owner ? "Hosted by @" + club.owner : "Host unavailable")
                 : home
                   ? "Your private tables, schedules and standings."
-                  : "Sign in to create a club or accept an invitation."}
+                  : supabase
+                    ? "Sign in to create a club or accept an invitation."
+                    : "Clubs require a Supabase connection."}
             </p>
           </div>
           {home ? (
@@ -215,7 +220,7 @@ export default function Clubs() {
                 {club ? "Start game" : "Create club"} →
               </button>
             )
-          ) : home === null ? (
+          ) : home === null && supabase ? (
             <a className="solid" href="/account?next=clubs#login">
               {signed ? "Set up profile" : "Sign in"} →
             </a>
@@ -261,7 +266,7 @@ export default function Clubs() {
           </div>
         )}
         <fieldset disabled={busy}>
-          {panel && (
+          {home && panel && (
             <form className="clubBox" onSubmit={submit} key={event?.id ?? String(panel)}>
               <h2>
                 {panel === "create"
@@ -378,16 +383,7 @@ export default function Clubs() {
               <section className="clubBox">
                 <h2>My clubs</h2>
                 {joined.map((c) => (
-                  <a className="clubRow" href={url(c.id)} key={c.id}>
-                    <span className="clubStamp" aria-hidden="true">
-                      {c.name.slice(0, 1).toUpperCase()}
-                    </span>
-                    <div>
-                      <strong>{c.name}</strong>
-                      <p>{home.handle === c.owner ? "Owner" : "Member"}</p>
-                    </div>
-                    <b>Open →</b>
-                  </a>
+                  <ClubPreview key={c.id} club={c} handle={home.handle} />
                 ))}
                 {!joined.length && <p>Create a club, then invite friends from the Members tab.</p>}
               </section>

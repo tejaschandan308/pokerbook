@@ -1,10 +1,5 @@
-.desk{--ink:#162e28;--ink-soft:#576b66;--ink-mute:#586c64;--bg:#f5f5ef;--bg-elev:white;--bg-card:#e7efe9;--bg-inset:#fafbf9;--terra:#126247;--felt:#176448;--rule:#d9e1db;--rule-strong:#cbd6ce;background:var(--bg);color:var(--ink);min-height:100vh;padding-bottom:64px;font:16px/1.5 var(--font-geist-sans),sans-serif}
-.deskNav,.deskNav div,.logHead,.joinBar,.joinBar form,.emptyBook,.line,.totals{display:flex;align-items:center;gap:18px;justify-content:space-between}
-.deskNav{padding:18px max(5%,(100% - 1080px)/2);background:white;border-bottom:1px solid var(--rule);font-size:15px;font-weight:550}
-.deskNav div{gap:32px;color:var(--ink-soft)}
-.deskNav [aria-current],.deskNav a:hover{color:#076146;text-decoration:underline;text-underline-offset:6px}
-.brand{font-size:24px;letter-spacing:-1.3px;font-weight:750}
-.brand span{color:#0a634b;font:32px Georgia;vertical-align:middle}
+.desk{background:var(--bg);color:var(--ink);min-height:100vh;padding-bottom:64px;font:16px/1.5 var(--font-geist-sans),sans-serif}
+.logHead,.joinBar,.joinBar form,.emptyBook,.line,.totals{display:flex;align-items:center;gap:18px;justify-content:space-between}
 .sign,.outlineBtn,.solid{display:inline-block;padding:11px 19px;border:1px solid #bfd0c6;border-radius:9px;font-size:15px;font-weight:600;cursor:pointer}
 .desk button{cursor:pointer}
 .outlineBtn:hover,.sign:hover{background:#dfebe3}
@@ -67,13 +62,10 @@
 .accounts{display:block}
 .sheet,.accounts .club{margin-top:24px}
 .copy p{max-width:53%}
-.deskNav div{gap:16px}
 .joinBar form{width:100%}
 .joinBar .solid{flex:none}
 }
 @media(max-width:640px){
-.deskNav{flex-wrap:wrap;gap:12px;padding-block:12px}
-.deskNav div{order:3;width:100%;justify-content:space-around;padding:6px}
 .wrap{margin-top:20px}
 .copy{padding:28px 19px}
 .copy h1{font-size:clamp(32px,8.6vw,48px)}
@@ -99,6 +91,3 @@
 .accounts .panel form .action:hover{background:#14694d}
 .accounts .panel button:disabled{cursor:wait;opacity:.6}
 @media(max-width:480px){.accountTabs{font-size:14px}.member .panel>div:first-child strong{font-size:18px}.member .panel>div:first-child{flex-wrap:wrap}}
-
-
-@media(max-width:420px){.deskNav div{gap:6px;font-size:14px;padding-inline:0}}

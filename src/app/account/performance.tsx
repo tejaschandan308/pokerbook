@@ -34,7 +34,7 @@ export function Performance({
       <dl className="keyFigures">
         <div>
           <dt>Biggest win</dt>
-          <dd>{amount(stats.biggestWin)}</dd>
+          <dd>{stats.biggestWin === null ? "No wins yet" : amount(stats.biggestWin)}</dd>
         </div>
         <div>
           <dt>Average buy-in</dt>
@@ -46,7 +46,9 @@ export function Performance({
         </div>
         <div>
           <dt>ROI</dt>
-          <dd>{stats.roi === null ? "—" : stats.roi.toFixed(1) + "%"}</dd>
+          <dd style={{ color: stats.roi !== null && stats.roi < 0 ? "var(--neg)" : undefined }}>
+            {stats.roi === null ? "N/A" : stats.roi.toFixed(1) + "%"}
+          </dd>
         </div>
       </dl>
       <details className="statsHelp">

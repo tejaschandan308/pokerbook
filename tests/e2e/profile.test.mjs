@@ -123,7 +123,7 @@ test("creating a profile at #login opens History without navigating", async () =
     await page.getByRole("heading", { name: "Game history" }).waitFor();
     assert.equal(writes, 1);
     assert.equal(await page.getByText("Saving…").count(), 0);
-    await page.getByText("@test_player").waitFor();
+    await page.locator(".memberTop").getByText("@test_player").waitFor();
     async function checkLayout(screen) {
       for (const width of [320, 390, 1440]) {
         await page.setViewportSize({ width, height: 850 });
@@ -173,12 +173,13 @@ test("creating a profile at #login opens History without navigating", async () =
     assert.equal(await page.getByLabel("player 1 name").inputValue(), "@test_player");
     await page.goto(origin + "/");
     await page.getByLabel("Session code").fill("Game1234");
-    await page.getByRole("button", { name: "Join →" }).click();
+    await page.getByRole("button", { name: "Join Table →" }).click();
     await page.getByText(/Results save automatically/).waitFor();
     assert.equal(linked, true);
     await page.goto(origin + "/account");
     await page.getByText("In progress").waitFor();
-    await page.getByText("0 games · 0 wins").waitFor();
+    await page.getByRole("heading", { name: "Your first game is underway" }).waitFor();
+    assert.equal(await page.locator(".keyFigures").count(), 0);
     await context.clearCookies();
     const guest = await browser.newPage();
     await guest.route("**/*", (route) =>

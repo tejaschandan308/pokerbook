@@ -22,8 +22,8 @@ test("account, club, practice and invite screens use the Table shell at phone an
     for (const [path, title] of routes) {
       await page.goto(BASE_URL + path);
       await page.getByRole("heading", { name: title, exact: true }).first().waitFor();
-      assert.equal(await page.locator("main").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(11, 21, 27)", path);
-      assert.equal(await page.locator(".deskNav").evaluate(el => getComputedStyle(el).position), "static", path);
+      assert.equal(await page.locator("main").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(11, 14, 23)", path);
+      assert.equal(await page.locator(".loungeNav").evaluate(el => getComputedStyle(el).position), "static", path);
       for (const width of [320, 390, 1440]) {
         await page.setViewportSize({ width, height: 844 });
         assert.equal(await horizontalOverflow(page), 0, path + " at " + width);

@@ -450,13 +450,11 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
           style={{
             position: "relative",
             zIndex: 1,
-            width: "100%",
-            boxSizing: "border-box",
-            maxWidth: 1112,
+            maxWidth: "var(--container)",
             margin: "0 auto",
-            padding: "0 16px 64px",
+            paddingBottom: 64,
           }}
-          className="sm:px-10"
+          className="settlementWrap"
         >
           <AppHeader back={isEditing ? `/session/${sessionId}/summary` : `/session/${sessionId}`} label={isEditing ? "Summary" : "Table"}
             right={
@@ -838,7 +836,7 @@ export function EndSessionForm({ sessionId }: { sessionId: string }) {
             paddingBottom: "env(safe-area-inset-bottom)",
           }}
         >
-          <div style={{ maxWidth: 1112, margin: "0 auto", padding: "0 16px" }} className="sm:px-10">
+          <div style={{ maxWidth: "var(--container)", margin: "0 auto" }} className="settlementWrap">
             <div className="flex flex-col gap-2.5 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
               <div className="min-w-0 flex-1 text-center lg:text-left">
                 {saveState.status === "error" ? (

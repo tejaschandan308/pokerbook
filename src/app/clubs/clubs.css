@@ -11,13 +11,13 @@
 }
 .clubGrid {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  align-items: start;
+  grid-template-columns: minmax(0, 2fr) minmax(285px, 1fr);
+  align-items: stretch;
   gap: 18px;
 }
 .clubBox {
   border: 1px solid var(--rule);
-  background: white;
+  background: var(--bg-card);
   border-radius: 18px;
   padding: clamp(18px, 3vw, 30px);
 }
@@ -104,7 +104,7 @@
   display: block;
   min-width: 0;
   width: 100%;
-  border: 1px solid #bdcec5;
+  border: 1px solid var(--rule-strong);
   border-radius: 9px;
   padding: 12px;
   margin-top: 6px;
@@ -172,5 +172,5 @@
   border-bottom: 1px solid var(--rule);
 }
 .clubShare p button { text-decoration: underline; text-underline-offset: 3px; }
-.clubShare .solid { background: #116446; }
-.clubShare .solid:hover { background: #09452f; }
+.clubShare .solid { background: var(--gold); }
+.clubShare .solid:hover { background: var(--gold-hover); }

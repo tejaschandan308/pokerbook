@@ -6,6 +6,7 @@ import { Log, Nav } from "@/components/desk";
 import { supabase } from "@/lib/supabase";
 import { Identity, ProfileEditor, type Profile } from "./profile-editor";
 import { Performance } from "./performance";
+import { allGames } from "@/lib/linked-games";
 import { playerStats, monthOf, type Game } from "@/lib/player-stats";
 import "./profile.css";
 import { formatCurrency, formatPnL, plural } from "@/lib/format";
@@ -29,17 +30,17 @@ function Trend({ results }: { results: number[] }) {
         viewBox="0 0 300 84"
         preserveAspectRatio="none"
       >
-        <line x1="0" x2="300" y1={y(0)} y2={y(0)} stroke="#bad9cc" strokeDasharray="4 4" />
+        <line x1="0" x2="300" y1={y(0)} y2={y(0)} stroke="var(--rule-strong)" strokeDasharray="4 4" />
         <defs>
           <linearGradient id="netArea" x2="0" y2="1">
-            <stop stopColor="#56d99a" stopOpacity=".45" />
-            <stop offset="1" stopColor="#56d99a" stopOpacity="0" />
+            <stop stopColor="var(--gold)" stopOpacity=".45" />
+            <stop offset="1" stopColor="var(--gold)" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={`M0 84 L${points} L300 84Z`} fill="url(#netArea)" />
         <polyline
           points={points}
-          stroke="#74dea5"
+          stroke="var(--gold)"
           strokeWidth="3"
           strokeLinejoin="round"
           fill="none"
@@ -51,24 +52,32 @@ function Trend({ results }: { results: number[] }) {
 }
 
 export default function Account() {
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [user, setUser] = useState<string | null>();
   useEffect(() => {
     if (!supabase) return;
-    const { data } = supabase.auth.onAuthStateChange((_, session) => setUser(session?.user.id ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_, session) => {
+      if (!session) setProfile(null);
+      setUser(session?.user.id ?? null);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   return (
     <main className="desk ledger ledgerSecondary">
-      <Nav />
+      <Nav accountProfile={profile} />
       <div className={user ? "wrap accounts member" : "wrap accounts"}>
         {!user && <Log />}
         <div id="login" className="club">
           {!supabase ? (
-            <p>Accounts require a Supabase connection.</p>
+            <section className="panel guestLogin">
+              <h2>Playing offline</h2>
+              <p>Log results on this device. Sign-in and linked games require a Supabase connection.</p>
+              <Link href="/practice">Practice hands →</Link>
+            </section>
           ) : user === undefined ? (
             <p>Checking sign-in…</p>
           ) : user ? (
-            <Dashboard key={user} />
+            <Dashboard key={user} onProfile={setProfile} />
           ) : (
             <Login />
           )}
@@ -119,9 +128,11 @@ function Login() {
     void check();
     const params = new URLSearchParams(location.hash.slice(1));
     if (params.has("error") || new URLSearchParams(location.search).has("error")) {
-      setMessage(params.get("error_code") === "otp_expired"
-        ? "This email link expired or was already used. Request a fresh link."
-        : "Sign-in didn’t finish. Please try again.");
+      setMessage(
+        params.get("error_code") === "otp_expired"
+          ? "This email link expired or was already used. Request a fresh link."
+          : "Sign-in didn’t finish. Please try again.",
+      );
     }
     const reset = () => setOpening(false);
     window.addEventListener("pageshow", reset);
@@ -193,7 +204,7 @@ function Login() {
   );
 }
 
-function Dashboard() {
+function Dashboard({ onProfile }: { onProfile: (profile: Profile | null) => void }) {
   const db = supabase!;
   const [handle, setHandle] = useState<string | null>();
   const [editing, setEditing] = useState(false);
@@ -224,6 +235,7 @@ function Dashboard() {
       if (!active) return;
       if (profile.error) throw profile.error;
       setPerson(profile.data ?? undefined);
+      onProfile(profile.data);
       setHandle(profile.data?.handle ?? null);
       if (!profile.data) return;
       if (new URLSearchParams(location.search).get("next") === "invite") {
@@ -240,25 +252,8 @@ function Dashboard() {
         location.replace("/session/" + table);
         return;
       }
-      async function allGames() {
-        const rows: Game[] = [];
-        const pageSize = 500;
-        for (;;) {
-          const { data, error } = await db
-            .from("pb_games")
-            .select(
-              "session_id,sessions(name,buy_in_amount,status,ended_at),players(name,total_buy_ins,final_chips)",
-            )
-            .order("session_id")
-            .range(rows.length, rows.length + pageSize - 1)
-            .abortSignal(signal);
-          if (error) throw error;
-          rows.push(...(data as unknown as Game[]));
-          if (data.length < pageSize) return rows;
-        }
-      }
       const [history, links, ranks, cards] = await Promise.all([
-        allGames(),
+        allGames(db, signal),
         db.from("pb_requests").select("sender,recipient").abortSignal(signal),
         db.rpc("pb_board").abortSignal(signal),
         db.rpc("pb_profile_cards").abortSignal(signal),
@@ -270,7 +265,11 @@ function Dashboard() {
       setGames(
         linked
           .filter((g) => g.sessions.status === "ended" && g.players.final_chips !== null)
-          .sort((a, b) => (Date.parse(b.sessions.ended_at ?? "") || 0) - (Date.parse(a.sessions.ended_at ?? "") || 0)),
+          .sort(
+            (a, b) =>
+              (Date.parse(b.sessions.ended_at ?? "") || 0) -
+              (Date.parse(a.sessions.ended_at ?? "") || 0),
+          ),
       );
       setRequests(links.data);
       setBoard(ranks.data);
@@ -282,7 +281,7 @@ function Dashboard() {
     return () => {
       active = false;
     };
-  }, [db, revision]);
+  }, [db, revision, onProfile]);
 
   useEffect(() => {
     const update = () => {
@@ -375,6 +374,7 @@ function Dashboard() {
           onClose={() => setEditing(false)}
           onSaved={(profile) => {
             setPerson(profile);
+            onProfile(profile);
             setEditing(false);
             setMessage("Profile saved.");
             refresh((n) => n + 1);
@@ -420,18 +420,39 @@ function Dashboard() {
             </div>
             {tab === "History" && (
               <>
-                <header className="pageBand performance">
-                  <div>
-                    <small>Lifetime net</small>
-                    <h1>{games.length ? formatPnL(stats.net) : "—"}</h1>
-                    <p>
-                      {plural(games.length, "game")} · {plural(wins, "win")}
-                      {games.length ? ` · ${Math.round((100 * wins) / games.length)}% win rate` : ""}
-                    </p>
-                  </div>
-                  {games.length > 1 && <Trend results={results} />}
-                </header>
-                <Performance stats={stats} selected={selected} onSelect={setFilter} />
+                {games.length ? (
+                  <>
+                    <header className="pageBand performance">
+                      <div>
+                        <small>Lifetime net</small>
+                        <h1 style={{ color: stats.net < 0 ? "var(--neg)" : "var(--gold)" }}>
+                          {formatPnL(stats.net)}
+                        </h1>
+                        <p>
+                          {plural(games.length, "game")} · {plural(wins, "win")}
+                          {` · ${Math.round((100 * wins) / games.length)}% win rate`}
+                        </p>
+                      </div>
+                      {games.length > 1 && <Trend results={results} />}
+                    </header>
+                    <Performance stats={stats} selected={selected} onSelect={setFilter} />
+                  </>
+                ) : (
+                  <section className="firstGame">
+                    <div>
+                      <h1>
+                        {playing.length ? "Your first game is underway" : "Your first game starts here"}
+                      </h1>
+                      <p>Finish a linked game to see your net, win rate and returns.</p>
+                    </div>
+                    <Link
+                      className="goldAction"
+                      href={playing.length ? "/session/" + playing[0].session_id : "/"}
+                    >
+                      {playing.length ? "Resume session" : "Start or join a game"} →
+                    </Link>
+                  </section>
+                )}
                 {playing.length > 0 && (
                   <>
                     <h2>In progress</h2>
@@ -445,13 +466,7 @@ function Dashboard() {
                     ))}
                   </>
                 )}
-                <h2>Game history</h2>
-                {!games.length && (
-                  <p>
-                    Results appear here when the host finishes a linked game. Join with your @handle or
-                    request a seat at the table.
-                  </p>
-                )}
+                {games.length > 0 && <h2>Game history</h2>}
                 {selected && (
                   <button className="filterChip" onClick={() => setFilter(null)}>
                     Clear {selected} filter ×
@@ -473,7 +488,9 @@ function Dashboard() {
                         · In {formatCurrency(p.total_buy_ins * s.buy_in_amount)}
                       </small>
                     </Link>
-                    <strong>{formatPnL((p.final_chips ?? 0) - p.total_buy_ins * s.buy_in_amount)}</strong>
+                    <strong>
+                      {formatPnL((p.final_chips ?? 0) - p.total_buy_ins * s.buy_in_amount)}
+                    </strong>
                     <button
                       onClick={() => {
                         if (

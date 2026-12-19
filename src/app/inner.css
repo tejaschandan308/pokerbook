@@ -8,8 +8,8 @@
   font-size: 14px;
   letter-spacing: -0.025em;
   font-weight: 680;
-  background: #d7eee2;
-  color: #07563f;
+  background: var(--bg-elev);
+  color: var(--ink);
 }
 .tone1 {
   background: #ffe9ba;
@@ -25,7 +25,7 @@
 }
 
 .desk :where(a, button, input, select, textarea, summary):focus-visible {
-  outline: 3px solid #288867;
+  outline: 3px solid var(--gold);
   outline-offset: 3px;
 }
 .desk :is(.pageBand, .gameBanner, .guestLogin) :focus-visible {
@@ -33,7 +33,7 @@
 }
 .pageBand,
 .desk .guestLogin {
-  background: radial-gradient(ellipse at 85% 0%, #18664f, transparent 65%), #073e30;
+  background: radial-gradient(ellipse at 85% 0%, #18664f, transparent 65%), var(--bg-inset);
   color: #fffcf0;
   border-radius: 20px;
   padding: clamp(22px, 4vw, 42px);
@@ -59,7 +59,7 @@
 }
 .desk .pageBand p,
 .desk .guestLogin p {
-  color: #d7ede3;
+  color: var(--ink-soft);
   margin: 0;
   max-width: 480px;
 }
@@ -68,7 +68,7 @@
   font: 550 12px var(--font-jetbrains-mono);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: #ffda86;
+  color: var(--gold);
 }
 .desk .guestLogin input {
   color: var(--ink);
@@ -76,7 +76,7 @@
 }
 .desk .guestLogin form .action,
 .pageBand .solid {
-  background: #ffda86;
+  background: var(--gold);
   color: #122d23;
 }
 .desk .guestLogin form .action:hover,
@@ -101,7 +101,7 @@
 }
 .openingBank span {
   font-size: 14px;
-  color: #d7ede3;
+  color: var(--ink-soft);
 }
 .setupGrid {
   display: grid;
@@ -174,10 +174,10 @@
   padding-left: 0.4em;
 }
 .pinReceipt .border {
-  background: #073e30;
+  background: var(--bg-inset);
 }
 .pinReceipt .tnum {
-  color: #ffda86 !important;
+  color: var(--gold) !important;
 }
 .accounts .identity {
   gap: 10px;
@@ -226,7 +226,7 @@
 }
 .trend figcaption {
   font-size: 13px;
-  color: #d4e6dc;
+  color: var(--ink-soft);
 }
 .trend svg {
   width: 100%;
@@ -323,10 +323,10 @@
   color: #667971;
 }
 .desk .sessionSetup .roster button:enabled:hover {
-  background: #d6ecdf;
-  color: #0a4634;
+  background: var(--bg-elev);
+  color: var(--gold);
 }
 .desk .sessionSetup .roster [aria-label^="Remove"]:enabled:hover {
-  color: #963525;
-  background: #ffefeb;
+  color: var(--neg);
+  background: #ff827f20;
 }

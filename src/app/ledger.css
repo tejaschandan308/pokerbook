@@ -1,76 +1,12 @@
-/* The Table game flow: give the home, setup and cash-out the live felt palette. */
-:is(html body .desk.ledger,html body .desk.game:has(main.ledger),html body .desk.game main.ledger) {
-  --bg:#0b151b; --bg-card:#142429; --bg-elev:#192d32; --bg-inset:#0e1d23;
-  --ink:#f1faf5; --ink-2:#dcece4; --ink-soft:#b7cdc4; --ink-mute:#9ab6ac;
-  --rule:#395650; --rule-strong:#527468; --terra:#a5f3ce; --terra-deep:#83d3ae;
-  --felt:#a5f3ce; --felt-deep:#335f50; --gold:#a5f3ce; --metal:#a5f3ce; --panel:var(--bg-card);
-  --pos:#a5f3ce; --neg:#ffc1af; --red:#ffc1af; --red-deep:#9b443e;
-  --display:var(--font-geist-sans),system-ui,sans-serif;
-  --rail:0px;
-  background:var(--bg); background-image:none; color:var(--ink); color-scheme:dark;
-  padding-left:0;
-}
-body .desk.ledger .wrap { width:min(100% - 36px,850px); margin:32px auto 0; }
-body .desk:where(.ledger,:has(main.ledger)) .deskNav {
-  position:static; inset:auto; width:auto; min-height:64px; padding:8px max(18px,(100% - 850px)/2);
-  background:var(--bg); display:flex; flex-wrap:wrap; flex-direction:row; align-items:center;
-  justify-content:space-between; gap:4px 12px; border:0; border-bottom:1px solid var(--rule); overflow:visible;
-}
-body .desk:where(.ledger,:has(main.ledger)) .brand { color:var(--ink); font:750 23px/1 var(--display); letter-spacing:-.07em; }
-body .desk:where(.ledger,:has(main.ledger)) .brand svg { width:17px; height:20px; color:var(--terra); }
-body .desk:where(.ledger,:has(main.ledger)) .deskNav div { order:0; width:auto; margin:0; padding:0; flex-direction:row; justify-content:flex-start; gap:4px; }
-body .desk:where(.ledger,:has(main.ledger)) .deskNav div a {
-  min-height:44px; align-items:center; padding:0 10px; color:var(--ink-soft);
-  border:0; border-radius:7px; font:600 13px/1 var(--display); box-shadow:none;
-}
-body .desk:where(.ledger,:has(main.ledger)) .deskNav div a:is(:hover,[aria-current]) { background:var(--bg-elev); color:var(--terra); box-shadow:none; }
-body .desk:where(.ledger,:has(main.ledger)) .deskNav div a svg { display:none; }
-body .desk:where(.ledger,:has(main.ledger)) .deskNav .sign {
-  align-self:center; order:1; margin:0; padding:0 10px; min-height:44px; border:0;
-  color:var(--terra); background:transparent; font:650 13px/1 var(--display);
-}
-
-body .desk.ledger .roomGrid {
-  grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:center; gap:22px;
-  padding:clamp(18px,4vw,36px); border:1px solid #395650; border-radius:22px; overflow:visible;
-  background:radial-gradient(ellipse at 18% 22%, #254c406e, transparent 70%),#101f25;
-}
-body .desk.ledger .roomGrid :is(.hostMat,.joinDesk) {
-  min-width:0; min-height:0; padding:0; background:none; border:0; border-radius:0;
-  color:var(--ink); box-shadow:none; animation:none; transform:none; overflow:visible;
-}
-body .desk.ledger .roomGrid .joinDesk { padding:14px 0 14px 22px; border-left:1px solid var(--rule); }
-body .desk.ledger .roomGrid .hostMat :is(h1,p) { color:var(--ink); max-width:33ch; margin:0; text-wrap:pretty; }
-body .desk.ledger .roomGrid .hostMat h1 { font:730 clamp(39px,8vw,78px)/.98 var(--display); letter-spacing:-.074em; margin:10px 0 12px; }
-body .desk.ledger .roomGrid .hostMat p:not(.ledgerKicker),body .desk.ledger .joinDesk p { color:var(--ink-soft); font:400 15px/1.52 var(--display); margin-bottom:18px; }
-body .desk.ledger .roomGrid .ledgerKicker { font:650 12px/1.2 var(--display); color:var(--terra); display:flex; align-items:center; gap:8px; }
-.ledgerKicker span { width:7px; height:7px; background:#79dfaf; border-radius:50%; }
-body .desk.ledger .hostMat .solid {
-  display:inline-flex; gap:18px; justify-content:space-between; width:min(100%,285px); padding-inline:16px;
-}
-body .desk.ledger .joinDesk h2,body .desk.ledger .logHead h2 { font:680 21px/1.15 var(--display); letter-spacing:-.035em; color:var(--ink); }
-body .desk.ledger .joinDesk :is(input,button) { min-height:46px; border-radius:8px; min-width:0; }
-body .desk.ledger .joinDesk input { border:1px solid var(--rule-strong); background:var(--bg-inset); padding-inline:11px; font-size:16px; color:var(--ink); }
-body .desk.ledger .room :is(.log,.roomHistory) { margin-top:25px; padding:20px 0 0; background:none; border:0; border-top:1px solid var(--rule); box-shadow:none; border-radius:0; }
-body .desk.ledger .room .emptyBook { box-shadow:none; border-radius:10px; background:var(--bg-card); border-color:var(--rule); color:var(--ink-soft); }
-.ledgerExtras { padding:20px 0 40px; color:var(--ink-soft); font-size:14px; }
-.ledgerExtras a { text-decoration:underline; text-underline-offset:3px; }
-
 body .desk.ledger :is(.outlineBtn,.roster > button:last-child) {
   border:1px solid var(--rule-strong); color:var(--ink-soft); background:transparent; box-shadow:none; border-radius:8px;
   text-transform:none; letter-spacing:0;
 }
-.ledgerSetupNav {
-  width:min(100% - 32px,1100px); margin-inline:auto; min-height:60px; display:flex;
-  align-items:center; justify-content:space-between; border-bottom:1px solid var(--rule);
-  font:680 13px/1.2 var(--display); color:var(--ink-soft);
-}
-body .desk.ledger .ledgerSetupNav a { display:inline-flex; align-items:center; gap:8px; min-height:44px; color:var(--terra); }
-.ledgerSetupNav a span { font-size:22px; }
 body .desk.ledger .pageBand { margin-bottom:16px; padding-bottom:16px; }
-body .desk.ledger .pageBand h1 { font:725 clamp(36px,7vw,62px)/1 var(--display); letter-spacing:-.058em; color:var(--ink); }
+body .desk.ledger .pageBand h1 { font:725 clamp(28px,4vw,36px)/1 var(--display); letter-spacing:-.035em; color:var(--ink); }
 body .desk.ledger .pageBand small, .ledgerLabel { font:650 13px/1.35 var(--display); letter-spacing:0; text-transform:none; color:var(--ink-soft); }
-body .desk.ledger .setupGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start; }
+body .desk.ledger .setupGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); align-items:stretch; }
+body .desk.ledger .setupGrid .sheet { margin-top:0; }
 body .desk.ledger .sheet {
   background:var(--bg-card); border:1px solid var(--rule); border-radius:16px; box-shadow:none; padding:18px; animation:none; transform:none;
 }
@@ -79,8 +15,8 @@ body .desk.ledger .sessionSetup .sheet input { color:var(--ink); border-radius:8
 body .desk.ledger .sessionSetup .sheet input[type="number"] { background:transparent; }
 body .desk.ledger .sessionSetup .sheet input[aria-invalid="true"] { border-color:var(--neg); }
 body .desk.ledger input::placeholder { color:var(--ink-mute); opacity:.8; }
-body .desk.ledger .sessionSetup .sheet .outlineBtn[aria-pressed="true"] { color:#083023; background:#a5f3ce !important; border-color:#a5f3ce; }
-body .desk.ledger .seatNumber { background:#224438; color:#b9f5d9; }
+body .desk.ledger .sessionSetup .sheet .outlineBtn[aria-pressed="true"] { color:var(--on-gold); background:var(--gold) !important; border-color:var(--gold); }
+body .desk.ledger .seatNumber { background:var(--bg-elev); color:var(--gold); }
 body .desk.ledger .ledgerError { background:none!important; color:var(--neg)!important; font:580 14px/1.45 var(--display); padding:0; margin-top:6px; }
 .ledgerStartBar { padding-block:8px; margin-top:12px; }
 .ledgerStartMeta {
@@ -91,50 +27,40 @@ body .desk.ledger .ledgerError { background:none!important; color:var(--neg)!imp
 .ledgerStartBar .btn-primary { margin-top:0; }
 
 html body :is(.desk.ledger,.desk.game:has(main.ledger)) :is(a.solid,.gameGold,.btn-terra,.startTable,.ledgerStartBar .btn-primary,.ledgerCommit) {
-  border:1px solid #a5f3ce; color:#082e23!important; background:#a5f3ce; box-shadow:none; filter:none;
+  border:1px solid var(--gold); color:var(--on-gold)!important; background:var(--gold); box-shadow:none; filter:none;
   text-transform:none; min-height:48px; border-radius:9px; font:720 14px/1.2 var(--display); letter-spacing:0;
 }
 html body :is(.desk.ledger,.desk.game:has(main.ledger)) :is(a.solid,.gameGold,.btn-terra,.startTable,.ledgerStartBar .btn-primary,.ledgerCommit):is(a,:enabled):hover {
-  background:#c4f9de; color:#082e23!important; border-color:#c4f9de;
+  background:var(--gold-hover); color:var(--on-gold)!important; border-color:var(--gold-hover);
 }
-/* The count and summary have their own context-aware back links. */
-html body .desk.game:has(main.ledger .gameBanner) .deskNav { display:none; }
-html body .desk.game main.ledger .payments .ledgerCommit { background:#a5f3ce!important; border-color:#a5f3ce!important; }
-html body .desk.game main.ledger .payments .ledgerCommit:hover { background:#c4f9de!important; }
+html body .desk.game main.ledger .payments .ledgerCommit { background:var(--gold)!important; border-color:var(--gold)!important; }
+html body .desk.game main.ledger .payments .ledgerCommit:hover { background:var(--gold-hover)!important; }
 html body .desk.game main.ledger .gameBanner {
-  --ink:#f1faf5; --ink-soft:#b7cdc4; --ink-mute:#9ab6ac; --terra:#a5f3ce; --felt:#a5f3ce;
-  --rule:#395650; --bg-card:#142429;
   background:transparent; padding:0 0 19px; border:0; border-bottom:1px solid var(--rule); border-radius:0; box-shadow:none;
 }
 html body .desk.game main.ledger .gameBanner h1 { font:730 clamp(33px,7vw,57px)/1.04 var(--display); letter-spacing:-.07em; color:var(--ink); }
-html body .desk.game main.ledger .gameBanner .gameGold { color:var(--terra)!important; background:#1d382f; padding-inline:12px; }
-html body .desk.game main.ledger .gameBanner .gameGold:hover { background:#2a4a3e; }
+html body .desk.game main.ledger .gameBanner .gameGold { color:var(--terra)!important; background:var(--bg-elev); padding-inline:12px; }
+html body .desk.game main.ledger .gameBanner .gameGold:hover { background:#36425e; }
 html body .desk.game main.ledger .gameStats > div:last-child .tnum { color:var(--terra)!important; }
 html body .desk.game main.ledger .gameTrail :is(span,a) { color:var(--ink-soft)!important; }
 html body .desk.game main.ledger .gameTrail > div { background:var(--bg-card); border:1px solid var(--rule); }
 html body .desk.game main.ledger .countRow,
 html body .desk.game main.ledger [aria-labelledby="standing-heading"] li { border-radius:14px; box-shadow:none; }
 html body .desk.game main.ledger .payments {
-  background:radial-gradient(ellipse at 80% 0%,#254c4059, transparent 64%),var(--bg-card);
+  background:radial-gradient(ellipse at 80% 0%,#34477166, transparent 64%),var(--bg-card);
   color:var(--ink); border:1px solid var(--rule); border-radius:16px; box-shadow:none;
 }
 html body .desk.game main.ledger .payments li { border-radius:10px; }
 html body .desk.game main.ledger .payments [role="group"] { background:var(--bg-inset); }
-html body .desk.game main.ledger .payments [aria-pressed="true"] { color:#082e23!important; background:#a5f3ce!important; }
+html body .desk.game main.ledger .payments [aria-pressed="true"] { color:var(--on-gold)!important; background:var(--gold)!important; }
 html body .desk.game main.ledger [role="alert"],
 html body .desk.game:has(.tableFloor) [role="alert"] { color:var(--neg)!important; }
 html body .desk.game main.ledger [aria-invalid="true"] { box-shadow:0 0 0 1px var(--neg); }
 
 body :is(.ledger,.desk:has(main.ledger)) :is(a,button,input,select):focus-visible { outline:2px solid var(--terra); outline-offset:3px; }
 @media(max-width:670px) {
-  body .desk:where(.ledger,:has(main.ledger)) .deskNav { padding-top:10px; }
-  body .desk:where(.ledger,:has(main.ledger)) .deskNav div { order:2; width:100%; border-top:1px solid var(--rule); }
-  body .desk:where(.ledger,:has(main.ledger)) .deskNav div a { padding-inline:9px; }
+  body .desk.ledger .setupGrid { grid-template-columns:minmax(0,1fr); }
   body .desk.ledger .wrap { margin-top:22px; }
-  body .desk.ledger .roomGrid,body .desk.ledger .setupGrid { grid-template-columns:minmax(0,1fr); }
-  body .desk.ledger .roomGrid { gap:18px; }
-  body .desk.ledger .roomGrid .joinDesk { padding:18px 0 0; border-left:0; border-top:1px solid var(--rule); }
-  body .desk.ledger .hostMat .solid { width:100%; }
   body .desk.ledger .ledgerStartBar {
     position:sticky; bottom:0; z-index:4; margin-inline:-10px; padding:8px 10px max(8px,env(safe-area-inset-bottom));
     background:var(--bg); box-shadow:0 -1px var(--rule);

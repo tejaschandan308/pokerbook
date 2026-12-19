@@ -11,7 +11,7 @@ body .desk.ledgerSecondary .pageBand small {
 }
 body .desk.ledgerSecondary .pageBand p { color: var(--ink-soft); }
 body .desk.ledgerSecondary :is(.guestLogin, .performance, .clubGuide, .practice > .tabletop) {
-  background: radial-gradient(ellipse at 14% 10%, #254c406e, transparent 75%), var(--bg-card);
+  background: radial-gradient(ellipse at 14% 10%, #34477166, transparent 75%), var(--bg-card);
   color: var(--ink);
   border: 1px solid var(--rule);
   border-radius: 16px;
@@ -37,7 +37,7 @@ body .desk.ledgerSecondary :is(.action, .member .entry button, .seatNotice butto
 }
 html body .desk.ledgerSecondary :is(.solid, .club .primary, .accounts .panel form .action, .seatNotice form button) {
   background: var(--terra);
-  color: #082e23 !important;
+  color: var(--on-gold) !important;
   border: 1px solid var(--terra);
   min-height: 48px;
   border-radius: 9px;
@@ -45,8 +45,8 @@ html body .desk.ledgerSecondary :is(.solid, .club .primary, .accounts .panel for
   font: 720 14px/1.2 var(--display);
 }
 html body .desk.ledgerSecondary :is(.solid, .club .primary, .accounts .panel form .action, .seatNotice form button):is(a, :enabled):hover {
-  background: #c4f9de;
-  border-color: #c4f9de;
+  background: var(--gold-hover);
+  border-color: var(--gold-hover);
   box-shadow: none;
   filter: none;
 }
@@ -73,7 +73,6 @@ body .desk.ledgerSecondary .lossBar { background: var(--neg); }
 body .desk.ledgerSecondary [role="alert"] { background: #392b2d !important; color: var(--neg) !important; }
 body .desk.ledgerSecondary .practice .action { min-height: 44px; }
 @media (max-width: 400px) {
-  body .desk.ledger .deskNav div a { padding-inline: 6px; font-size: 12px; }
   body .desk.ledgerSecondary .keyFigures > div { padding: 12px; }
 }
 body .desk.ledgerSecondary .clubGuide { padding: clamp(16px, 4vw, 30px); }

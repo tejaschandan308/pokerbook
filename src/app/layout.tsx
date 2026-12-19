@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Geist, Fraunces, JetBrains_Mono } from "next/font/google";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource/jetbrains-mono/latin-500.css";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 import "./account/club.css";
@@ -8,25 +9,7 @@ import "./inner.css";
 import "./felt.css";
 import "./ledger.css";
 import "./ledger-secondary.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const instrumentSerif = Fraunces({
-  variable: "--font-instrument-serif",
-  subsets: ["latin"],
-  weight: "variable",
-  axes: ["opsz"],
-  style: ["normal", "italic"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
+import "./lounge.css";
 
 export const metadata: Metadata = {
   title: "Pokerbook",
@@ -39,10 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <Providers>{children}</Providers>
       </body>

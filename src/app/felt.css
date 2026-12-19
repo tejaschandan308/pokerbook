@@ -1,78 +1,4 @@
-/* Shared felt surfaces, type and interaction states */
-html body .desk,
-body {
-  --ink: #f6f5ee;
-  --ink-2: #e3ede5;
-  --ink-soft: #b8cbc2;
-  --ink-mute: #a2bbb0;
-  --bg: #091713;
-  --bg-card: #102b20;
-  --bg-inset: #091e16;
-  --bg-elev: #133326;
-  --rule: #263d35;
-  --rule-strong: #416951;
-  --terra: #eac780;
-  --terra-deep: #f5d999;
-  --felt: #7cdeb0;
-  --gold: #e6be6f;
-  --pos: #76dfa6;
-  --neg: #ff9084;
-  --panel: #10241e;
-  --metal: #e7c27e;
-  --display: var(--font-instrument-serif), Georgia, serif;
-  color-scheme: dark;
-  color: var(--ink);
-  background-color: var(--bg);
-  font-variant-numeric: tabular-nums;
-}
-html body .desk {
-  background-image: url("/felt-grain.svg"), linear-gradient(120deg, #081411, #0b1c17);
-  background-attachment: fixed;
-}
-.desk .wrap,
-.desk .accounts.member {
-  width: min(92%, 1200px);
-  max-width: 1200px;
-  margin: 32px auto;
-}
-.desk .deskNav {
-  padding: 0 max(4%, (100% - 1200px)/2);
-  background: #061912eb;
-  border-bottom: 1px solid var(--rule);
-  gap: 16px;
-}
-.desk .brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font: 400 34px/1 var(--display);
-  letter-spacing: -0.025em;
-}
-.desk .brand svg {
-  color: var(--gold);
-}
-.desk .deskNav div {
-  gap: clamp(12px, 2.7vw, 44px);
-}
-.deskNav div a {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 78px;
-  border-bottom: 2px solid transparent;
-}
-.desk .deskNav a:hover,
-.desk .deskNav [aria-current] {
-  color: var(--ink);
-  text-decoration: none;
-}
-.desk .deskNav div [aria-current] {
-  border-color: var(--gold);
-  background: linear-gradient(transparent, #ffc8720c);
-}
-.deskNav div :is(a:hover, [aria-current]) svg {
-  color: var(--gold);
-}
+body { font-variant-numeric: tabular-nums; }
 .desk :is(button, a, input, select, summary) {
   transition:
     background-color 0.16s,
@@ -82,13 +8,13 @@ html body .desk {
     filter 0.16s;
 }
 .desk :is(.sign, .outlineBtn, .action, .seatNotice button, .seatNotice a, .member .entry button) {
-  background: #183829;
+  background: var(--bg-elev);
   border: 1px solid var(--rule-strong);
   color: var(--ink);
 }
 .desk :is(.sign, .outlineBtn, .action, .seatNotice button, .member .entry button):hover {
-  background: #234936;
-  border-color: #73967d;
+  background: var(--bg-card);
+  border-color: var(--gold);
 }
 body
   .desk
@@ -144,7 +70,7 @@ body .desk a.solid:hover {
     inset 0 1px #ffffff04;
 }
 .desk :is(.clubBox, .sheet, .seatCard, .clubLaunch):hover {
-  border-color: #49755c;
+  border-color: var(--rule-strong);
 }
 body .desk :is(input:not([type="checkbox"]):not([type="file"]), select, textarea) {
   color: var(--ink);
@@ -154,17 +80,15 @@ body .desk :is(input:not([type="checkbox"]):not([type="file"]), select, textarea
 }
 body .desk input::placeholder,
 body .desk .sessionSetup .sheet input::placeholder {
-  color: #93ad9f;
+  color: var(--ink-mute);
 }
 .desk :is(input, select, textarea):focus {
   box-shadow: 0 0 0 3px #e7c27824;
   outline: 1px solid var(--terra);
 }
 .desk :is(.pageBand, .guestLogin, .gameBanner, .feltBanner) {
-  background:
-    url("/felt-grain.svg"), radial-gradient(ellipse at 75% 35%, #22563b80, transparent 66%),
-    linear-gradient(105deg, #0a2119, #0e3021);
-  border: 1px solid #386047;
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
   border-radius: 18px;
   box-shadow:
     inset 0 1px #fff1,
@@ -239,7 +163,7 @@ body .desk :is(h2, .clubBox h2, .setupGrid h2, .listTitle, .finishCard strong) {
 .desk .seats label:has(:checked),
 .desk .sessionSetup .sheet .outlineBtn[aria-pressed="true"] {
   color: var(--gold);
-  background: #293a28;
+  background: var(--tint);
   border-color: var(--gold);
 }
 .desk .sessionSetup .sheet .reveal,
@@ -254,7 +178,7 @@ body .desk :is(h2, .clubBox h2, .setupGrid h2, .listTitle, .finishCard strong) {
 .desk .gameTrail > div,
 .desk .listTitle span,
 .desk .seatNumber {
-  background: #214733;
+  background: var(--bg-elev);
   color: var(--pos);
 }
 .desk.game .gameTrail span {
@@ -265,7 +189,7 @@ body .desk :is(h2, .clubBox h2, .setupGrid h2, .listTitle, .finishCard strong) {
   border-color: var(--rule-strong) !important;
 }
 .desk.game .seats > button:hover {
-  background: #1b3a29 !important;
+  background: var(--bg-elev) !important;
 }
 body .desk [role="alert"] {
   background: #421f1a !important;
@@ -299,42 +223,11 @@ body .desk [role="alert"] {
   .homeTools {
     grid-template-columns: 1fr;
   }
-  .desk .deskNav div {
-    gap: 18px;
-  }
-  .deskNav div a svg {
-    display: none;
-  }
   .desk .copy p {
     max-width: 50%;
   }
 }
 @media (max-width: 800px) {
-  .desk .deskNav {
-    flex-wrap: wrap;
-    padding-top: 14px;
-    gap: 8px;
-  }
-  .desk .deskNav div {
-    order: 3;
-    width: 100%;
-    padding: 0;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .deskNav div a {
-    min-height: 48px;
-    font-size: 14px;
-  }
-  .desk .brand {
-    font-size: 29px;
-  }
-  .brand svg {
-    width: 30px;
-  }
-  .desk .wrap {
-    margin-top: 20px;
-  }
   .desk .accounts:not(.member) {
     display: flex;
     flex-direction: column;
@@ -377,24 +270,21 @@ body .desk [role="alert"] {
   background: var(--bg-inset);
 }
 .desk .winBar {
-  background: linear-gradient(#75dda0, #287956);
+  background: var(--pos);
 }
 .desk .lossBar {
-  background: linear-gradient(#994235, #ff9183);
+  background: var(--neg);
 }
 .desk .trend {
   width: min(66%, 760px);
 }
 .desk .trend svg {
   height: 128px;
-  background: repeating-linear-gradient(transparent 0 31px, #acc9ac18 31px 32px);
+  background: repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
 }
 .desk .trend figcaption {
   font-size: 15px;
   margin-bottom: 10px;
-}
-.desk .keyFigures > div:first-child {
-  border-color: #a78950;
 }
 .desk .keyFigures dt {
   margin-bottom: 8px;
@@ -421,24 +311,6 @@ body .desk .sessionSetup .btn-primary {
   }
 }
 
-/* Game room and navigation */
-.desk .navHost {
-  display: none;
-}
-.desk .brand {
-  font: 530 25px var(--display);
-  letter-spacing: -0.045em;
-}
-.desk .brand svg {
-  width: 30px;
-}
-.desk .deskNav div a {
-  font-weight: 500;
-  font-size: 14px;
-}
-.desk .sign {
-  font-size: 14px;
-}
 body .desk :is(.pageBand h1, .guestLogin h2, .gameBanner h1, .club h1, .roomTitle h1) {
   font: 480 clamp(32px, 3.4vw, 46px) / 1.12 var(--display);
   letter-spacing: -0.045em;
@@ -557,130 +429,11 @@ body .desk :is(h2, .clubBox h2, .setupGrid h2, .listTitle, .finishCard strong) {
   font-size: 21px;
   background: var(--bg-inset);
 }
-.roomTitle,
-.roomGrid,
 .roomRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-}
-.roomTitle {
-  margin-bottom: 28px;
-}
-.roomTitle a,
-.roomHistory .logHead a {
-  font-size: 14px;
-  color: var(--ink-soft);
-  font-weight: 500;
-}
-.roomTitle a:hover,
-.roomHistory .logHead a:hover {
-  color: var(--gold);
-}
-.roomTitle a span {
-  color: var(--gold);
-  margin-left: 6px;
-}
-.roomGrid {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  align-items: stretch;
-  gap: 0;
-  border: 1px solid #395345;
-  border-radius: 14px;
-  overflow: hidden;
-  background: #10241e;
-}
-.roomGrid section {
-  padding: clamp(24px, 3vw, 44px);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  overflow: hidden;
-}
-.roomGrid .hostMat {
-  background: url("/felt-grain.svg"), radial-gradient(ellipse at 88% 32%, #2e6b4b, #174333 55%, #113729);
-  isolation: isolate;
-}
-.deckArt {
-  position: absolute;
-  right: -4%;
-  bottom: -17%;
-  width: 48%;
-  height: 126%;
-  background: url("/pokerbook-deck.svg") center bottom/contain no-repeat;
-  z-index: -1;
-  transform: rotate(-6deg);
-  transform-origin: bottom;
-  transition: transform 0.45s ease;
-}
-.hostMat:has(a:hover) .deckArt {
-  transform: rotate(-11deg) translateY(-6%);
-}
-.desk .roomGrid h2 {
-  font-size: clamp(25px, 2.2vw, 32px);
-}
-.desk .roomGrid section p {
-  margin: 10px 0 28px;
-  max-width: 29ch;
-  line-height: 1.55;
-}
-.desk .roomGrid .hostMat p {
-  max-width: 49%;
-  color: #d1e1d7;
-}
-.roomGrid .solid,
-.joinDesk form {
-  margin-top: auto;
-}
-.joinDesk form {
-  display: flex;
-  gap: 9px;
-  width: 100%;
-}
-.joinDesk input {
-  width: 100%;
-  flex: 1;
-  border: 1px solid var(--rule-strong);
-  padding: 10px 12px;
-  letter-spacing: 0.1em;
-  font-family: var(--font-jetbrains-mono);
-}
-.joinDesk input::placeholder {
-  letter-spacing: 0;
-  font-family: var(--font-geist-sans);
-}
-.joinDesk .outlineBtn {
-  flex: none;
-  white-space: nowrap;
-}
-.desk .roomGrid .joinDesk [role="status"] {
-  margin: 10px 0 0;
-  color: var(--neg);
-  font-size: 14px;
-}
-.room .log,
-.roomHistory {
-  margin-top: 46px;
-}
-.room .logHead {
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--rule);
-  margin-bottom: 12px;
-}
-.room .log > p {
-  font-size: 13px;
-}
-.room .emptyBook {
-  background: none;
-  border: none;
-  padding: 28px 0;
-  justify-content: center;
-}
-.room .emptyBook span {
-  font-size: 38px;
 }
 .roomRow {
   display: grid;
@@ -707,102 +460,7 @@ body .desk :is(h2, .clubBox h2, .setupGrid h2, .listTitle, .finishCard strong) {
 .roomRow strong {
   font-size: 16px;
 }
-@media (min-width: 1100px) {
-  html body .desk {
-    --rail: clamp(210px, 17vw, 268px);
-    padding-left: var(--rail);
-  }
-  .desk .deskNav {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 10;
-    width: var(--rail);
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 24px;
-    padding: 28px 18px;
-    border-right: 1px solid var(--rule);
-    background: #091a15;
-    overflow: auto;
-  }
-  .desk .brand {
-    margin: 0 0 14px 6px;
-  }
-  .desk .navHost {
-    display: block;
-    order: 2;
-    font-size: 14px;
-  }
-  .desk .deskNav div {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-  }
-  .desk .deskNav div a {
-    padding: 0 16px;
-    gap: 14px;
-    min-height: 46px;
-    border: none;
-    border-radius: 7px;
-    font-size: 15px;
-  }
-  .desk .deskNav div a:hover {
-    background: #142e24;
-  }
-  .desk .deskNav div [aria-current] {
-    color: #ffe4b1;
-    background: #203d30;
-    box-shadow: inset 3px 0 var(--gold);
-  }
-  .desk .deskNav .sign {
-    order: 3;
-    margin-top: auto;
-    border: none;
-    border-top: 1px solid var(--rule);
-    border-radius: 0;
-    background: none;
-    padding: 20px 14px 0;
-  }
-  .desk .wrap,
-  .desk .accounts.member {
-    width: min(91%, 1200px);
-  }
-  .desk.game main > div[style*="max-width"] {
-    width: min(95%, 1232px);
-  }
-}
-@media (max-width: 1099px) {
-  .desk .deskNav div {
-    gap: 16px;
-  }
-}
 @media (max-width: 800px) {
-  .roomGrid {
-    grid-template-columns: 1fr;
-  }
-  .roomGrid section {
-    padding: 24px;
-  }
-  .roomGrid .deckArt {
-    width: min(45%, 235px);
-    right: 0;
-  }
-  .desk .roomGrid .joinDesk p {
-    max-width: none;
-    margin-bottom: 16px;
-  }
-  .desk .roomGrid .hostMat p {
-    max-width: 55%;
-    margin-bottom: 18px;
-  }
-  .roomTitle {
-    margin-bottom: 18px;
-  }
-  .room .log,
-  .roomHistory {
-    margin-top: 28px;
-  }
   .roomRow {
     grid-template-columns: 60px 1fr auto;
     gap: 8px;
@@ -810,48 +468,12 @@ body .desk :is(h2, .clubBox h2, .setupGrid h2, .listTitle, .finishCard strong) {
   .roomRow span:nth-child(3) {
     display: none;
   }
-  .desk .deskNav div a {
-    font-size: clamp(12px, 3.55vw, 14px);
-  }
   .desk :is(.accountTabs, .clubTabs) button {
     font-size: 14px;
   }
   .desk .clubPage .clubGrid {
     gap: 16px;
   }
-}
-@media (max-width: 420px) {
-  .roomGrid section {
-    padding: 20px;
-  }
-  .roomGrid .deckArt {
-    right: -5%;
-    bottom: -6%;
-    width: 48%;
-  }
-  .desk .roomGrid .hostMat p {
-    max-width: 56%;
-  }
-  .desk .roomTitle h1 {
-    font-size: 29px;
-  }
-  .roomTitle a {
-    font-size: 13px;
-  }
-}
-
-.desk .deskNav .sign {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.desk .room .emptyBook {
-  border: 0;
-  background: transparent;
-  padding-inline: 0;
-}
-.desk .roomGrid .hostMat p {
-  text-wrap: balance;
 }
 .clubGuide {
   display: grid;
@@ -901,8 +523,5 @@ body .desk :is(h2, .clubBox h2, .setupGrid h2, .listTitle, .finishCard strong) {
   }
   .clubDeck {
     height: 160px;
-  }
-  .desk .deskNav .sign svg {
-    display: none;
   }
 }
